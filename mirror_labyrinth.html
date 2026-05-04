@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mirror Labyrinth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #0a0608; --bg-1: #14090c; --bg-2: #1d0d11;
+      --ink: #e8dccb; --ink-dim: #8a7d6f; --bone: #d4c4a8;
+      --blood: #b1241f; --blood-deep: #6e0f0c; --blood-bright: #e63a32;
+      --gold: #c9a04a; --gold-bright: #e8c270;
+      --rust: #8b4a2a; --teal: #2a6b6b; --violet: #5a3a6b; --green-sick: #6b7a3a;
+      --wrath: #c0382b; --lust: #d97a2c; --sloth: #c4a042;
+      --gluttony: #5a8a3a; --gloom: #2a5e8a; --pride: #6b46a8; --envy: #2d8585;
+      --slash: #c2b280; --pierce: #a85a3a; --blunt: #6a6a6a;
+      --burn: #e63a32; --bleed: #b1241f; --rupture: #8b4a2a;
+      --fragile: #8a5ab1; --tremor: #c4a042; --sinking: #2a5e8a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; background: var(--bg-0); color: var(--ink);
+      font-family: 'Cormorant Garamond', serif;
+      overflow: hidden; user-select: none;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background:
+              radial-gradient(ellipse at 20% 10%, rgba(177,36,31,0.08), transparent 50%),
+              radial-gradient(ellipse at 80% 90%, rgba(90,58,107,0.06), transparent 60%),
+              repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,0.15) 3px, transparent 4px);
+      pointer-events: none; z-index: 100;
+    }
+    body::after {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+      opacity: 0.35; pointer-events: none; z-index: 99; mix-blend-mode: overlay;
+    }
+    #app { position: relative; width: 100%; height: 100%; z-index: 1; }
+    .screen { position: absolute; inset: 0; display: none; flex-direction: column; padding: 24px; }
+    .screen.active { display: flex; }
+
+    /* TITLE */
+    #title-screen { align-items: center; justify-content: center; gap: 28px; text-align: center; }
+    .title-mark { font-style: italic; font-size: 13px; letter-spacing: 0.4em; color: var(--blood); text-transform: uppercase; }
+    .title-main {
+      font-weight: 700; font-size: clamp(48px, 9vw, 120px); letter-spacing: -0.02em; line-height: 0.9;
+      color: var(--bone); text-shadow: 0 0 40px rgba(177,36,31,0.4), 4px 4px 0 var(--blood-deep);
+    }
+    .title-sub { font-style: italic; font-size: 17px; color: var(--ink-dim); max-width: 540px; letter-spacing: 0.05em; }
+    .title-buttons { display: flex; gap: 14px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.2em;
+      text-transform: uppercase; padding: 14px 32px; background: transparent;
+      color: var(--bone); border: 1px solid var(--bone); cursor: pointer; transition: all 0.2s;
+    }
+    .btn:hover { background: var(--blood); border-color: var(--blood); color: var(--bone); }
+    .btn.primary { background: var(--blood-deep); border-color: var(--blood); color: var(--bone); }
+    .btn.primary:hover { background: var(--blood); box-shadow: 0 0 20px rgba(230,58,50,0.5); }
+    .btn.gold { background: transparent; border-color: var(--gold); color: var(--gold); }
+    .btn.gold:hover { background: var(--gold); color: var(--bg-0); }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .btn:disabled:hover { background: transparent; border-color: var(--bone); }
+    .title-deco { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-dim); letter-spacing: 0.3em; margin-top: 16px; }
+    .ornament { color: var(--blood); font-size: 22px; letter-spacing: 0.5em; text-align: center; opacity: 0.6; }
+
+    /* ROSTER */
+    #roster-screen { padding: 32px 48px; }
+    .roster-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; border-bottom: 1px solid var(--blood-deep); padding-bottom: 12px; }
+    .roster-title { font-size: 32px; font-style: italic; letter-spacing: 0.05em; }
+    .roster-info { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-dim); letter-spacing: 0.15em; }
+    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; flex: 1; overflow-y: auto; padding-right: 8px; }
+    .roster-grid::-webkit-scrollbar { width: 8px; }
+    .roster-grid::-webkit-scrollbar-track { background: var(--bg-1); }
+    .roster-grid::-webkit-scrollbar-thumb { background: var(--blood-deep); }
+    .char-card { background: linear-gradient(180deg, var(--bg-1), var(--bg-2)); border: 1px solid var(--bg-2); padding: 12px; cursor: pointer; transition: all 0.2s; position: relative; }
+    .char-card:hover { border-color: var(--blood); transform: translateY(-2px); }
+    .char-card.selected { border-color: var(--gold); background: linear-gradient(180deg, var(--bg-2), #2a1410); }
+    .char-card.selected::before { content: '✦'; position: absolute; top: 6px; right: 8px; color: var(--gold); font-size: 14px; }
+    .char-portrait { width: 100%; aspect-ratio: 1; background: var(--bg-0); border: 1px solid var(--bg-2); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+    .char-portrait .glyph { font-weight: 700; font-style: italic; font-size: 72px; text-shadow: 2px 2px 0 var(--bg-0); }
+    .char-name { font-style: italic; font-size: 18px; font-weight: 600; }
+    .char-epithet { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--ink-dim); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 6px; }
+    .char-stats { display: flex; gap: 4px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--ink-dim); }
+    .char-stats .stat { padding: 2px 5px; border: 1px solid var(--bg-2); }
+    .affinity-pip { font-family: 'JetBrains Mono', monospace; font-size: 8px; padding: 2px 5px; border: 1px solid currentColor; letter-spacing: 0.1em; }
+
+    .roster-footer { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .party-slots { display: flex; gap: 8px; }
+    .party-slot { width: 48px; height: 48px; border: 1px dashed var(--ink-dim); display: flex; align-items: center; justify-content: center; font-style: italic; font-size: 28px; color: var(--ink); }
+    .party-slot.filled { border: 1px solid var(--gold); background: var(--bg-2); }
+
+    /* MAP */
+    #map-screen { flex-direction: row; padding: 0; }
+    .map-sidebar { width: 280px; background: var(--bg-1); border-right: 1px solid var(--bg-2); padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .map-sidebar::-webkit-scrollbar { width: 6px; }
+    .map-sidebar::-webkit-scrollbar-thumb { background: var(--blood-deep); }
+    .run-stats { border-bottom: 1px solid var(--bg-2); padding-bottom: 10px; }
+    .run-stats h3 { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--ink-dim); margin-bottom: 8px; }
+    .stat-row { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; margin: 4px 0; }
+    .stat-row .label { color: var(--ink-dim); }
+    .stat-row .value { color: var(--bone); }
+    .party-roster h3 { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--ink-dim); margin-bottom: 6px; }
+    .party-mini { display: flex; gap: 8px; align-items: center; padding: 6px; background: var(--bg-2); border-left: 2px solid var(--blood); margin-bottom: 4px; cursor: pointer; transition: background 0.15s; }
+    .party-mini:hover { background: #2a1410; }
+    .party-mini.dead { opacity: 0.4; border-left-color: var(--ink-dim); }
+    .party-mini-portrait { width: 32px; height: 32px; background: var(--bg-0); display: flex; align-items: center; justify-content: center; font-style: italic; font-weight: 700; font-size: 18px; }
+    .party-mini-info { flex: 1; font-size: 13px; min-width: 0; }
+    .party-mini-name { font-style: italic; }
+    .hp-bar { height: 4px; background: var(--bg-0); margin-top: 2px; }
+    .hp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--blood), var(--blood-bright)); transition: width 0.3s; }
+
+    .map-main { flex: 1; position: relative; display: flex; flex-direction: column; background: radial-gradient(ellipse at center, var(--bg-1) 0%, var(--bg-0) 80%); overflow: hidden; }
+    .map-header { padding: 18px 28px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--bg-2); flex-shrink: 0; }
+    .floor-name { font-size: 26px; font-style: italic; letter-spacing: 0.04em; }
+    .floor-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; color: var(--gold); }
+    .map-scroll { flex: 1; overflow-x: auto; overflow-y: hidden; position: relative; }
+    .map-scroll::-webkit-scrollbar { height: 10px; }
+    .map-scroll::-webkit-scrollbar-track { background: var(--bg-1); }
+    .map-scroll::-webkit-scrollbar-thumb { background: var(--blood-deep); border: 1px solid var(--blood); }
+    #map-canvas { position: relative; height: 100%; min-width: 1100px; }
+    .map-node { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: var(--bg-2); border: 2px solid var(--ink-dim); display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; transition: all 0.2s; z-index: 2; }
+    .map-node.available { border-color: var(--gold); box-shadow: 0 0 20px rgba(201,160,74,0.4); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 10px rgba(201,160,74,0.3); } 50% { box-shadow: 0 0 25px rgba(201,160,74,0.7); } }
+    .map-node.visited { background: var(--blood-deep); border-color: var(--blood); opacity: 0.6; }
+    .map-node.current { background: var(--blood); border-color: var(--bone); transform: scale(1.15); }
+    .map-node.unavailable { opacity: 0.35; cursor: not-allowed; }
+    .map-node:hover.available { transform: scale(1.1); }
+    .map-node.elite { border-color: var(--violet); }
+    .map-node.elite.available { box-shadow: 0 0 20px rgba(138,90,177,0.6); }
+    .map-node-label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.15em; color: var(--ink-dim); white-space: nowrap; margin-top: 4px; text-transform: uppercase; }
+    .map-edge { position: absolute; background: var(--ink-dim); height: 1px; transform-origin: left center; opacity: 0.3; z-index: 1; }
+    .map-edge.traversable { opacity: 0.6; background: var(--gold); }
+
+    /* COMBAT */
+    #combat-screen { padding: 0; }
+    .combat-stage { flex: 1; position: relative; background: radial-gradient(ellipse at 50% 35%, rgba(110,15,12,0.45), transparent 60%), linear-gradient(180deg, var(--bg-1) 0%, #0a0608 50%, #08040a 100%); display: flex; flex-direction: column; overflow: hidden; }
+    .combat-stage::before { content: ''; position: absolute; top: 50px; left: 0; right: 0; height: 50%; background-image: repeating-linear-gradient(90deg, transparent 0, transparent 80px, rgba(177,36,31,0.04) 80px, rgba(177,36,31,0.04) 81px); pointer-events: none; opacity: 0.6; }
+    .combat-header { padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--bg-2); position: relative; z-index: 5; background: rgba(10,6,8,0.6); }
+    .turn-marker { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; color: var(--gold); text-transform: uppercase; }
+    .combat-phase { font-style: italic; font-size: 16px; color: var(--ink-dim); }
+
+    .battlefield { flex: 1; position: relative; overflow: hidden; min-height: 320px; }
+    .arena-floor { position: absolute; bottom: 0; left: 0; right: 0; height: 180px; background: linear-gradient(180deg, transparent 0%, rgba(110,15,12,0.15) 50%, rgba(110,15,12,0.3) 100%), repeating-linear-gradient(90deg, transparent 0, transparent 18px, rgba(201,160,74,0.04) 18px, rgba(201,160,74,0.04) 19px); border-top: 1px solid rgba(201,160,74,0.2); pointer-events: none; }
+    .arena-floor::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--blood), transparent); box-shadow: 0 0 10px var(--blood); }
+
+    #target-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+
+    .fighter { position: absolute; width: 110px; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: filter 0.3s; z-index: 4; }
+    .fighter.acting { z-index: 6; filter: drop-shadow(0 0 12px var(--gold)); }
+    .fighter.dead { opacity: 0.35; filter: grayscale(1); cursor: default; }
+    .fighter.target-hover { filter: drop-shadow(0 0 8px var(--blood-bright)); }
+    .fighter.selected { filter: drop-shadow(0 0 8px var(--gold)); }
+    .fighter-body { width: 90px; height: 130px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+    .fighter-head { width: 64px; height: 64px; background: linear-gradient(180deg, var(--bg-1), var(--bg-0)); border: 2px solid currentColor; border-radius: 8px 8px 4px 4px; display: flex; align-items: center; justify-content: center; font-style: italic; font-weight: 700; font-size: 36px; position: relative; box-shadow: 0 4px 16px rgba(0,0,0,0.6), inset 0 -8px 16px rgba(0,0,0,0.4); }
+    .fighter-head::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 40%, rgba(255,200,180,0.15), transparent 30%); border-radius: inherit; pointer-events: none; }
+    .fighter-torso { width: 70px; height: 50px; margin-top: -4px; background: linear-gradient(180deg, currentColor, transparent); clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%); opacity: 0.5; }
+    .fighter-shadow { width: 80px; height: 12px; background: radial-gradient(ellipse, rgba(0,0,0,0.7), transparent 70%); border-radius: 50%; margin-top: 2px; }
+    .fighter.enemy .fighter-body { transform: scaleX(-1); }
+    .fighter-staggered .fighter-head { animation: shake-stagger 0.3s infinite; border-color: var(--violet); box-shadow: 0 0 12px var(--violet); }
+    @keyframes shake-stagger { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2px) rotate(-2deg); } 75% { transform: translateX(2px) rotate(2deg); } }
+    .fighter-dead-mark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-style: italic; font-size: 28px; color: var(--ink-dim); }
+
+    .fighter-plate { width: 110px; background: rgba(10,6,8,0.85); border: 1px solid var(--bg-2); border-top: 1px solid currentColor; padding: 5px 7px; margin-top: 6px; pointer-events: none; }
+    .fighter-name { font-style: italic; font-weight: 600; font-size: 12px; text-align: center; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fighter-bars { margin-top: 3px; display: flex; flex-direction: column; gap: 2px; }
+    .f-bar { height: 5px; background: rgba(0,0,0,0.7); border: 1px solid var(--bg-2); position: relative; overflow: hidden; }
+    .f-bar-fill { height: 100%; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    .f-hp-fill { background: linear-gradient(90deg, var(--blood-deep), var(--blood-bright)); }
+    .f-stagger-fill { background: linear-gradient(90deg, var(--violet), #8a5ab1); }
+    .f-bar-text { font-family: 'JetBrains Mono', monospace; font-size: 7px; color: var(--ink); text-align: center; margin-top: 1px; text-shadow: 0 0 3px black; }
+
+    .fighter-status-row { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; z-index: 5; flex-wrap: nowrap; }
+    .fighter-status-badge { font-family: 'JetBrains Mono', monospace; font-size: 8px; padding: 1px 4px; letter-spacing: 0.05em; background: var(--bg-0); border: 1px solid currentColor; font-weight: 700; }
+    .status-burn { color: var(--burn); }
+    .status-bleed { color: var(--bleed); }
+    .status-rupture { color: var(--rupture); }
+    .status-fragile { color: var(--fragile); }
+    .status-tremor { color: var(--tremor); }
+    .status-sinking { color: var(--sinking); }
+
+    /* Speed dice display below name */
+    .fighter-speed { position: absolute; top: -32px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; z-index: 6; }
+    .speed-die { width: 18px; height: 18px; background: var(--bg-0); border: 1px solid var(--gold); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: var(--gold); }
+    .speed-die.used { opacity: 0.3; }
+    .speed-die.assigned { background: var(--gold); color: var(--bg-0); }
+
+    /* Enemy intent — shows what they're targeting and how */
+    .intent-arrow { position: absolute; pointer-events: none; z-index: 4; }
+    .intent-bubble { position: absolute; bottom: calc(100% + 30px); left: 50%; transform: translateX(-50%); background: rgba(20,5,8,0.95); border: 1px solid var(--blood); padding: 6px 10px; min-width: 130px; pointer-events: auto; cursor: help; z-index: 7; }
+    .intent-bubble::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 6px solid var(--blood); }
+    .intent-line { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: var(--ink); }
+    .intent-line.skill-name { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 12px; font-weight: 600; color: var(--bone); margin-bottom: 2px; }
+    .intent-line.target { color: var(--blood-bright); }
+    .intent-line.dmg { color: var(--gold); margin-top: 2px; }
+    .intent-line.speed { color: var(--gold-bright); margin-top: 2px; font-weight: 700; }
+
+    /* Animations */
+    .fighter.charging-right { animation: charge-right 0.5s ease-out forwards; }
+    .fighter.charging-left { animation: charge-left 0.5s ease-out forwards; }
+    @keyframes charge-right { 0% { transform: translateX(0); } 100% { transform: translateX(120px); } }
+    @keyframes charge-left { 0% { transform: translateX(0); } 100% { transform: translateX(-120px); } }
+    .fighter.recoil-right { animation: recoil-right 0.4s ease-out forwards; }
+    .fighter.recoil-left { animation: recoil-left 0.4s ease-out forwards; }
+    @keyframes recoil-right { 0% { transform: translateX(0); } 30% { transform: translateX(20px); filter: brightness(2); } 100% { transform: translateX(0); } }
+    @keyframes recoil-left { 0% { transform: translateX(0); } 30% { transform: translateX(-20px); filter: brightness(2); } 100% { transform: translateX(0); } }
+
+    /* CARD HAND TRAY */
+    .combat-bottom { background: linear-gradient(180deg, transparent, var(--bg-1) 30%); border-top: 2px solid var(--blood-deep); padding: 12px 20px; min-height: 250px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+    .bottom-header { display: flex; justify-content: space-between; align-items: center; }
+    .bottom-info { display: flex; gap: 14px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--ink-dim); }
+    .bottom-info .badge { color: var(--gold); }
+    .tray-title { font-style: italic; font-size: 17px; }
+
+    .hand { display: flex; gap: 10px; flex: 1; align-items: flex-start; padding: 6px 0; min-height: 200px; perspective: 800px; }
+    .card-empty { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-dim); padding: 16px; letter-spacing: 0.2em; }
+    .tray-actions { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+
+    /* CARD VISUALS — Library-of-Ruina style */
+    .card {
+      width: 150px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #1a0d10, #0a0608);
+      border: 1px solid var(--bg-2);
+      cursor: grab;
+      transition: transform 0.18s ease-out, filter 0.18s, border-color 0.18s;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      font-family: 'Cormorant Garamond', serif;
+      user-select: none;
+    }
+    .card:hover:not(.disabled) { transform: translateY(-12px) scale(1.04); border-color: var(--gold); z-index: 10; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
+    .card.dragging { opacity: 0.5; }
+    .card.queued { border-color: var(--gold); box-shadow: 0 0 16px rgba(201,160,74,0.5); transform: translateY(-6px); }
+    .card.disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.7); }
+    .card-banner { font-family: 'JetBrains Mono', monospace; font-size: 8px; letter-spacing: 0.18em; padding: 3px 6px; text-align: center; text-transform: uppercase; color: var(--bg-0); font-weight: 700; }
+    .card-art { height: 95px; background: linear-gradient(180deg, var(--bg-2), var(--bg-0)); border-bottom: 1px solid var(--bg-2); border-top: 1px solid var(--bg-2); position: relative; overflow: hidden; }
+    .card-art svg { width: 100%; height: 100%; display: block; }
+    .card-name { font-style: italic; font-weight: 700; font-size: 14px; text-align: center; padding: 5px 4px 2px; color: var(--bone); line-height: 1.1; }
+    .card-coins-row { display: flex; justify-content: center; gap: 3px; padding: 2px 0; }
+    .card-coin-pip { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--gold-bright), var(--gold) 70%, #8a6e2e); border: 1px solid var(--bg-0); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 6px; font-weight: 700; color: var(--bg-0); }
+    .card-stats { display: flex; justify-content: space-around; padding: 4px 6px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--ink); border-top: 1px dashed var(--bg-2); }
+    .card-stat-label { color: var(--ink-dim); font-size: 7px; letter-spacing: 0.1em; display: block; }
+    .card-keywords { padding: 4px 6px; display: flex; flex-wrap: wrap; gap: 3px; min-height: 22px; border-top: 1px dashed var(--bg-2); }
+    .card-keyword { font-family: 'JetBrains Mono', monospace; font-size: 7px; padding: 1px 4px; letter-spacing: 0.05em; border: 1px solid currentColor; font-weight: 700; }
+    .card-cost { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-0); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 11px; color: var(--gold); z-index: 2; }
+    .card-flavor { font-style: italic; font-size: 9px; color: var(--ink-dim); padding: 3px 6px; line-height: 1.2; min-height: 24px; border-top: 1px dashed var(--bg-2); text-align: center; }
+
+    /* Affinity / sin colors for card banner */
+    .aff-slash { background: var(--slash); color: var(--bg-0); }
+    .aff-pierce { background: var(--pierce); color: var(--bone); }
+    .aff-blunt { background: var(--blunt); color: var(--bone); }
+    .sin-wrath { color: var(--wrath); border-color: var(--wrath); }
+    .sin-lust { color: var(--lust); border-color: var(--lust); }
+    .sin-sloth { color: var(--sloth); border-color: var(--sloth); }
+    .sin-gluttony { color: var(--gluttony); border-color: var(--gluttony); }
+    .sin-gloom { color: var(--gloom); border-color: var(--gloom); }
+    .sin-pride { color: var(--pride); border-color: var(--pride); }
+    .sin-envy { color: var(--envy); border-color: var(--envy); }
+    .bg-sin-wrath { background: var(--wrath); color: var(--bone); }
+    .bg-sin-lust { background: var(--lust); color: var(--bg-0); }
+    .bg-sin-sloth { background: var(--sloth); color: var(--bg-0); }
+    .bg-sin-gluttony { background: var(--gluttony); color: var(--bone); }
+    .bg-sin-gloom { background: var(--gloom); color: var(--bone); }
+    .bg-sin-pride { background: var(--pride); color: var(--bone); }
+    .bg-sin-envy { background: var(--envy); color: var(--bone); }
+
+    /* Active sinner indicator */
+    .active-sinner-bar { background: rgba(20,5,8,0.85); border: 1px solid var(--gold); padding: 8px 12px; display: flex; align-items: center; gap: 12px; }
+    .active-sinner-glyph { font-style: italic; font-weight: 700; font-size: 22px; }
+    .active-sinner-info { flex: 1; }
+    .active-sinner-name { font-style: italic; font-size: 16px; font-weight: 600; }
+    .active-sinner-meta { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--ink-dim); letter-spacing: 0.15em; }
+    .active-sinner-deck { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 0.1em; }
+
+    /* CLASH OVERLAY */
+    #clash-overlay { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(110,15,12,0.7) 0%, rgba(20,5,8,0.95) 60%, rgba(0,0,0,1) 100%); z-index: 50; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 0; overflow: hidden; }
+    #clash-overlay.active { display: flex; }
+    #clash-overlay::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 8deg, rgba(177,36,31,0.06) 8deg, rgba(177,36,31,0.06) 9deg); animation: speed-lines 4s linear infinite; pointer-events: none; }
+    @keyframes speed-lines { to { transform: rotate(360deg); } }
+    #clash-overlay::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.85) 100%); pointer-events: none; }
+    .clash-title { font-style: italic; font-weight: 700; font-size: 88px; letter-spacing: 0.15em; color: var(--blood-bright); text-shadow: 0 0 30px var(--blood-bright), 4px 4px 0 var(--blood-deep), -2px -2px 0 var(--bg-0); animation: clash-title-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both; position: relative; z-index: 2; margin-top: 24px; }
+    @keyframes clash-title-in { 0% { transform: scale(0.3) rotate(-15deg); opacity: 0; letter-spacing: 0.5em; } 50% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .clash-arena { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; max-width: 1100px; padding: 0 30px; position: relative; z-index: 2; }
+    .clash-side { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 280px; position: relative; }
+    .clash-fighter { width: 160px; height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; margin-bottom: 6px; }
+    .clash-fighter-head { width: 100px; height: 100px; background: linear-gradient(180deg, var(--bg-1), var(--bg-0)); border: 3px solid currentColor; border-radius: 12px 12px 6px 6px; display: flex; align-items: center; justify-content: center; font-style: italic; font-weight: 700; font-size: 60px; position: relative; box-shadow: 0 0 30px currentColor, inset 0 -16px 32px rgba(0,0,0,0.5); }
+    .clash-fighter-torso { width: 120px; height: 80px; margin-top: -4px; background: linear-gradient(180deg, currentColor, transparent); clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%); opacity: 0.5; }
+    .clash-side.right .clash-fighter { transform: scaleX(-1); }
+    .clash-side.right .clash-fighter-head { transform: scaleX(-1); }
+    .clash-fighter.charge-in-left { animation: clash-charge-left 0.7s cubic-bezier(0.5, 0, 0.5, 1) forwards; }
+    .clash-fighter.charge-in-right { animation: clash-charge-right 0.7s cubic-bezier(0.5, 0, 0.5, 1) forwards; }
+    @keyframes clash-charge-left { 0% { transform: translateX(-200px); opacity: 0; } 60% { transform: translateX(20px); opacity: 1; } 100% { transform: translateX(0); opacity: 1; } }
+    @keyframes clash-charge-right { 0% { transform: translateX(200px) scaleX(-1); opacity: 0; } 60% { transform: translateX(-20px) scaleX(-1); opacity: 1; } 100% { transform: translateX(0) scaleX(-1); opacity: 1; } }
+    .clash-fighter.victor { animation: clash-victor 0.6s ease-out forwards; }
+    @keyframes clash-victor { 50% { transform: scale(1.15); filter: brightness(1.5) drop-shadow(0 0 30px var(--gold)); } 100% { transform: scale(1.05); filter: drop-shadow(0 0 20px var(--gold)); } }
+    .clash-side.right .clash-fighter.victor { animation-name: clash-victor-right; }
+    @keyframes clash-victor-right { 50% { transform: scaleX(-1) scale(1.15); filter: brightness(1.5) drop-shadow(0 0 30px var(--gold)); } 100% { transform: scaleX(-1) scale(1.05); filter: drop-shadow(0 0 20px var(--gold)); } }
+    .clash-fighter.loser { animation: clash-loser 0.6s ease-out forwards; }
+    @keyframes clash-loser { 100% { transform: scale(0.85) rotate(-3deg); filter: grayscale(0.7) brightness(0.5); opacity: 0.5; } }
+    .clash-side.right .clash-fighter.loser { animation-name: clash-loser-right; }
+    @keyframes clash-loser-right { 100% { transform: scaleX(-1) scale(0.85) rotate(3deg); filter: grayscale(0.7) brightness(0.5); opacity: 0.5; } }
+
+    .clash-name { font-style: italic; font-size: 22px; font-weight: 600; text-shadow: 0 0 12px currentColor; }
+    .clash-skill { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em; color: var(--ink-dim); text-transform: uppercase; }
+    .clash-roll { font-weight: 700; font-size: 80px; line-height: 1; color: var(--bone); text-shadow: 0 0 24px var(--blood), 3px 3px 0 var(--bg-0); margin-top: 4px; min-height: 80px; }
+    .clash-roll.revealed { animation: roll-reveal 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes roll-reveal { 0% { transform: scale(0.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .coin-rail { position: relative; height: 50px; width: 240px; margin-top: 4px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+    .coin { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; transform-style: preserve-3d; perspective: 600px; }
+    .coin-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; border-radius: 50%; }
+    .coin-face { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; backface-visibility: hidden; border: 2px solid; }
+    .coin-heads { background: radial-gradient(circle at 35% 35%, #f0d080, var(--gold) 70%, #8a6e2e); color: var(--bg-0); border-color: #e0c070; box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 -4px 8px rgba(0,0,0,0.3); }
+    .coin-tails { background: radial-gradient(circle at 35% 35%, #4a3a2a, #2a1a10 70%, #100808); color: var(--ink-dim); border-color: #5a4a3a; transform: rotateY(180deg); box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 -4px 8px rgba(0,0,0,0.3); }
+    .coin.fly-from-left { animation: coin-fly-left 0.6s ease-out forwards; }
+    .coin.fly-from-right { animation: coin-fly-right 0.6s ease-out forwards; }
+    @keyframes coin-fly-left { 0% { transform: translateX(-300px) rotate(-720deg); opacity: 0; } 100% { transform: translateX(0) rotate(0); opacity: 1; } }
+    @keyframes coin-fly-right { 0% { transform: translateX(300px) rotate(720deg); opacity: 0; } 100% { transform: translateX(0) rotate(0); opacity: 1; } }
+    .coin.spinning .coin-inner { animation: coin-spin 0.4s linear infinite; }
+    @keyframes coin-spin { to { transform: rotateY(360deg); } }
+    .coin.show-heads .coin-inner { animation: coin-settle-heads 0.5s cubic-bezier(0.5, 0.5, 0.3, 1.4) forwards; }
+    .coin.show-tails .coin-inner { animation: coin-settle-tails 0.5s cubic-bezier(0.5, 0.5, 0.3, 1.4) forwards; }
+    @keyframes coin-settle-heads { 0% { transform: rotateY(720deg); } 100% { transform: rotateY(0deg); } }
+    @keyframes coin-settle-tails { 0% { transform: rotateY(540deg); } 100% { transform: rotateY(180deg); } }
+    .coin.show-tails { filter: brightness(0.7); }
+    .clash-vs-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; width: 100px; height: 200px; }
+    .clash-vs { font-style: italic; font-weight: 700; font-size: 80px; color: var(--blood); text-shadow: 0 0 30px var(--blood-bright); animation: vs-pulse 0.8s ease-in-out infinite alternate; }
+    @keyframes vs-pulse { 0% { transform: scale(1); } 100% { transform: scale(1.1); text-shadow: 0 0 40px var(--blood-bright); } }
+    .clash-spark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 200px; display: none; pointer-events: none; }
+    .clash-spark.active { display: block; animation: spark-burst 0.6s ease-out; }
+    @keyframes spark-burst { 0% { transform: translate(-50%,-50%) scale(0); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(2); opacity: 0; } }
+    .clash-spark::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--blood-bright) 0%, var(--gold) 30%, transparent 70%); border-radius: 50%; }
+    .clash-result { font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--gold); height: 24px; text-shadow: 0 0 20px var(--gold); margin-top: 16px; position: relative; z-index: 2; }
+    .clash-continue { margin-top: 8px; position: relative; z-index: 2; }
+    .clash-totals { display: flex; align-items: center; gap: 4px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-dim); letter-spacing: 0.15em; margin-top: 4px; }
+    .clash-totals .formula { color: var(--gold); }
+
+    /* Combat log */
+    .combat-log { position: absolute; bottom: 270px; right: 16px; width: 280px; max-height: 160px; background: rgba(10,6,8,0.85); border: 1px solid var(--bg-2); padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink); overflow-y: auto; z-index: 5; }
+    .combat-log::-webkit-scrollbar { width: 4px; }
+    .combat-log::-webkit-scrollbar-thumb { background: var(--blood-deep); }
+    .log-entry { margin: 2px 0; line-height: 1.5; }
+    .log-entry.dmg { color: var(--blood-bright); }
+    .log-entry.heal { color: #5ab17a; }
+    .log-entry.crit { color: var(--gold); }
+    .log-entry.system { color: var(--ink-dim); font-style: italic; }
+    .damage-popup { position: fixed; font-weight: 700; font-size: 32px; pointer-events: none; animation: damage-rise 1s forwards; z-index: 30; text-shadow: 2px 2px 0 var(--bg-0); }
+    @keyframes damage-rise { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-60px); opacity: 0; } }
+
+    /* EVENT */
+    #event-screen { align-items: center; justify-content: center; }
+    .event-card { width: min(680px, 90%); background: linear-gradient(180deg, var(--bg-1), var(--bg-2)); border: 1px solid var(--blood-deep); padding: 32px; position: relative; }
+    .event-card::before { content: ''; position: absolute; top: 8px; left: 8px; right: 8px; bottom: 8px; border: 1px solid var(--bg-2); pointer-events: none; }
+    .event-title { font-style: italic; font-size: 30px; font-weight: 600; margin-bottom: 8px; color: var(--bone); }
+    .event-flavor { font-style: italic; color: var(--ink-dim); line-height: 1.6; margin-bottom: 24px; font-size: 16px; }
+    .event-choices { display: flex; flex-direction: column; gap: 8px; }
+    .event-choice { text-align: left; padding: 12px 16px; background: var(--bg-0); border: 1px solid var(--bg-2); cursor: pointer; font-family: 'Cormorant Garamond', serif; font-size: 16px; color: var(--ink); transition: all 0.15s; }
+    .event-choice:hover { border-color: var(--gold); background: #1a0d10; transform: translateX(4px); }
+    .event-choice .choice-marker { color: var(--blood); font-weight: 700; margin-right: 10px; }
+    .event-choice .choice-cost { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-dim); letter-spacing: 0.15em; margin-top: 4px; }
+
+    /* SHOP */
+    #shop-screen { padding: 32px; }
+    .shop-header { text-align: center; margin-bottom: 20px; }
+    .shop-title { font-size: 32px; font-style: italic; }
+    .shop-subtitle { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--ink-dim); text-transform: uppercase; }
+    .shop-cogs { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--gold); margin-top: 8px; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; flex: 1; overflow-y: auto; padding-right: 4px; }
+    .shop-item { padding: 14px; background: var(--bg-1); border: 1px solid var(--bg-2); cursor: pointer; transition: all 0.2s; }
+    .shop-item:hover { border-color: var(--gold); }
+    .shop-item.sold { opacity: 0.3; cursor: not-allowed; }
+    .shop-item-icon { font-size: 28px; margin-bottom: 6px; font-style: italic; }
+    .shop-item-name { font-style: italic; font-size: 17px; margin-bottom: 4px; }
+    .shop-item-desc { font-size: 12px; color: var(--ink-dim); font-style: italic; line-height: 1.4; margin-bottom: 8px; }
+    .shop-item-price { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--gold); letter-spacing: 0.15em; }
+
+    /* CARD REWARD */
+    #reward-screen { align-items: center; justify-content: flex-start; padding: 24px 32px; gap: 18px; overflow-y: auto; }
+    .reward-header { text-align: center; }
+    .reward-title { font-size: 30px; font-style: italic; }
+    .reward-subtitle { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--ink-dim); }
+    .reward-block { width: 100%; max-width: 800px; background: rgba(20,5,8,0.5); border: 1px solid var(--bg-2); padding: 14px 18px; }
+    .reward-block-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .reward-block-title { font-style: italic; font-size: 18px; font-weight: 600; }
+    .reward-block-status { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 0.2em; }
+    .reward-cards { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .reward-card-wrap { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .reward-card-wrap .btn { padding: 8px 18px; font-size: 10px; }
+
+    /* PASSIVE REWARD */
+    .passive-card { width: 220px; background: linear-gradient(180deg, #1a0d10, #0a0608); border: 1px solid var(--gold); padding: 14px; cursor: pointer; transition: all 0.2s; position: relative; }
+    .passive-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(201,160,74,0.3); }
+    .passive-card.selected { border-color: var(--gold-bright); background: linear-gradient(180deg, #2a1f0a, var(--bg-0)); }
+    .passive-icon { font-size: 32px; text-align: center; margin-bottom: 6px; color: var(--gold); }
+    .passive-name { font-style: italic; font-weight: 700; font-size: 16px; text-align: center; }
+    .passive-desc { font-size: 12px; color: var(--ink-dim); margin-top: 6px; text-align: center; line-height: 1.4; }
+
+    /* ENDING */
+    #ending-screen { align-items: center; justify-content: center; text-align: center; }
+    .ending-title { font-style: italic; font-weight: 700; font-size: clamp(48px, 8vw, 96px); letter-spacing: 0.05em; }
+    .ending-title.victory { color: var(--gold); text-shadow: 0 0 30px rgba(201,160,74,0.5); }
+    .ending-title.defeat { color: var(--blood); text-shadow: 0 0 30px rgba(177,36,31,0.5); }
+    .ending-flavor { font-style: italic; font-size: 17px; color: var(--ink-dim); max-width: 600px; line-height: 1.6; margin: 16px 0 28px; }
+    .ending-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 32px; margin-bottom: 28px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+    .ending-stats .label { color: var(--ink-dim); letter-spacing: 0.15em; }
+    .ending-stats .value { color: var(--bone); text-align: right; }
+
+    /* Toast */
+    .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--bg-1); border: 1px solid var(--blood); padding: 10px 20px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.2em; color: var(--bone); z-index: 200; text-transform: uppercase; animation: toast-pop 2.5s forwards; }
+    @keyframes toast-pop { 0% { opacity: 0; transform: translate(-50%, -10px); } 10%,80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+
+    /* TOOLTIP for cards on hover */
+    .tooltip { position: fixed; background: rgba(10,6,8,0.97); border: 1px solid var(--gold); padding: 12px; max-width: 260px; z-index: 250; pointer-events: none; font-family: 'Cormorant Garamond', serif; }
+    .tooltip-name { font-style: italic; font-weight: 700; font-size: 15px; color: var(--bone); margin-bottom: 4px; }
+    .tooltip-meta { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.15em; color: var(--ink-dim); margin-bottom: 8px; }
+    .tooltip-desc { font-size: 13px; color: var(--ink); line-height: 1.4; font-style: italic; }
+    .tooltip-keywords { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+
+    /* DECK PEEK panel */
+    .deck-peek { position: fixed; left: 0; top: 0; bottom: 0; width: 320px; background: rgba(10,6,8,0.97); border-right: 1px solid var(--gold); padding: 16px; z-index: 300; overflow-y: auto; transform: translateX(-100%); transition: transform 0.3s; }
+    .deck-peek.open { transform: translateX(0); }
+    .deck-peek-close { position: absolute; top: 8px; right: 8px; cursor: pointer; font-size: 20px; color: var(--ink-dim); background: none; border: none; }
+    .deck-peek h3 { font-style: italic; font-size: 18px; margin-bottom: 12px; }
+    .deck-peek-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .deck-peek-card { font-family: 'JetBrains Mono', monospace; font-size: 9px; padding: 6px; background: var(--bg-1); border: 1px solid var(--bg-2); }
+    .deck-peek-card .name { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; font-size: 12px; color: var(--bone); margin-bottom: 2px; }
+    .deck-peek-card .meta { color: var(--ink-dim); font-size: 8px; letter-spacing: 0.1em; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TITLE -->
+  <div id="title-screen" class="screen active">
+    <div class="title-mark">— A Roguelike Descent —</div>
+    <h1 class="title-main">MIRROR<br>LABYRINTH</h1>
+    <div class="ornament">✦ ❖ ✦</div>
+    <p class="title-sub">The mirror remembers what you would forget. Choose your sinners. Build your decks. Three reflections await — and beyond them, the labyrinth that has no end.</p>
+    <div class="title-buttons">
+      <button class="btn primary" onclick="goToRoster(false)">Begin Descent</button>
+      <button class="btn gold" onclick="goToRoster(true)">Endless Mode</button>
+      <button class="btn" onclick="showHowToPlay()">How to Play</button>
+    </div>
+    <div class="title-deco">v0.3 · DECK · ORIGINAL DESIGN</div>
+  </div>
+
+  <!-- ROSTER -->
+  <div id="roster-screen" class="screen">
+    <div class="roster-header">
+      <div>
+        <div class="roster-title">Choose Your Sinners</div>
+        <div class="roster-info" id="roster-info">SELECT 5 — 0 / 5</div>
+      </div>
+      <button class="btn primary" id="confirm-roster" onclick="confirmRoster()" disabled>Enter the Mirror</button>
+    </div>
+    <div class="roster-grid" id="roster-grid"></div>
+    <div class="roster-footer">
+      <div class="party-slots" id="party-preview"></div>
+      <button class="btn" onclick="showScreen('title-screen')">← Back</button>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div id="map-screen" class="screen">
+    <div class="map-sidebar">
+      <div class="run-stats">
+        <h3>EXPEDITION</h3>
+        <div class="stat-row"><span class="label">Floor</span><span class="value" id="stat-floor">1 / 3</span></div>
+        <div class="stat-row"><span class="label">Cogs</span><span class="value" id="stat-cogs">50</span></div>
+        <div class="stat-row"><span class="label">Encounters</span><span class="value" id="stat-encounters">0</span></div>
+      </div>
+      <div class="party-roster">
+        <h3>PARTY · CLICK TO INSPECT DECK</h3>
+        <div id="party-list"></div>
+      </div>
+      <div id="party-passives-summary" style="border-top:1px solid var(--bg-2); padding-top:8px;">
+        <h3 style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:0.3em; color:var(--ink-dim); margin-bottom:6px;">PASSIVES</h3>
+        <div id="passives-list" style="font-size:11px;"></div>
+      </div>
+      <div style="margin-top:auto; display:flex; flex-direction:column; gap:8px;">
+        <button class="btn" onclick="abandonRun()">Abandon Run</button>
+      </div>
+    </div>
+    <div class="map-main">
+      <div class="map-header">
+        <div class="floor-name" id="floor-name">First Reflection</div>
+        <div class="floor-num" id="floor-counter">FLOOR I</div>
+      </div>
+      <div class="map-scroll"><div id="map-canvas"></div></div>
+    </div>
+  </div>
+
+  <!-- COMBAT -->
+  <div id="combat-screen" class="screen">
+    <div class="combat-stage">
+      <div class="combat-header">
+        <div class="turn-marker" id="turn-marker">TURN 1</div>
+        <div class="combat-phase" id="combat-phase">Plan Your Attacks</div>
+        <div class="turn-marker" id="encounter-name">— Encounter —</div>
+      </div>
+      <div class="battlefield" id="battlefield">
+        <div class="arena-floor"></div>
+        <svg id="target-lines"></svg>
+      </div>
+      <div class="combat-bottom">
+        <div class="active-sinner-bar" id="active-sinner-bar">
+          <div class="active-sinner-glyph" id="active-glyph">?</div>
+          <div class="active-sinner-info">
+            <div class="active-sinner-name" id="active-name">— Choose a sinner —</div>
+            <div class="active-sinner-meta" id="active-meta">click a fighter above to see their hand</div>
+          </div>
+          <div class="active-sinner-deck" id="active-deck">DECK 0 · DISCARD 0</div>
+        </div>
+        <div class="hand" id="hand"></div>
+        <div class="tray-actions">
+          <div class="bottom-info">
+            <span>SPEED <span class="badge" id="info-speed">—</span></span>
+            <span>QUEUED <span class="badge" id="info-queued">0/0</span></span>
+            <span>HINT: <span id="info-hint">click sinner → drag card to enemy</span></span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" onclick="clearQueuedCards()">Clear</button>
+            <button class="btn primary" id="execute-btn" onclick="executeTurn()">Execute Turn</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="combat-log" id="combat-log"></div>
+    <div id="clash-overlay">
+      <div class="clash-title">CLASH</div>
+      <div class="clash-arena">
+        <div class="clash-side left" id="clash-left">
+          <div class="clash-fighter" id="clash-fighter-left">
+            <div class="clash-fighter-head">?</div>
+            <div class="clash-fighter-torso"></div>
+          </div>
+          <div class="clash-name">—</div>
+          <div class="clash-skill">—</div>
+          <div class="clash-roll">0</div>
+          <div class="coin-rail" id="coin-rail-left"></div>
+          <div class="clash-totals" id="clash-totals-left"></div>
+        </div>
+        <div class="clash-vs-zone">
+          <div class="clash-vs">vs</div>
+          <div class="clash-spark" id="clash-spark"></div>
+        </div>
+        <div class="clash-side right" id="clash-right">
+          <div class="clash-fighter" id="clash-fighter-right">
+            <div class="clash-fighter-head">?</div>
+            <div class="clash-fighter-torso"></div>
+          </div>
+          <div class="clash-name">—</div>
+          <div class="clash-skill">—</div>
+          <div class="clash-roll">0</div>
+          <div class="coin-rail" id="coin-rail-right"></div>
+          <div class="clash-totals" id="clash-totals-right"></div>
+        </div>
+      </div>
+      <div class="clash-result" id="clash-result"></div>
+      <button class="btn primary clash-continue" id="clash-continue" onclick="continueClash()" style="display:none;">Continue</button>
+    </div>
+  </div>
+
+  <!-- EVENT -->
+  <div id="event-screen" class="screen">
+    <div class="event-card">
+      <div class="ornament" style="margin-bottom: 16px;">✦ ❖ ✦</div>
+      <div class="event-title" id="event-title">—</div>
+      <div class="event-flavor" id="event-flavor">—</div>
+      <div class="event-choices" id="event-choices"></div>
+    </div>
+  </div>
+
+  <!-- SHOP -->
+  <div id="shop-screen" class="screen">
+    <div class="shop-header">
+      <div class="shop-title">The Brokered Reflection</div>
+      <div class="shop-subtitle">A merchant who trades in memories</div>
+      <div class="shop-cogs">⚙ <span id="shop-cogs">0</span> COGS</div>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+    <div style="text-align: center; margin-top: 12px;">
+      <button class="btn primary" onclick="leaveShop()">Leave the Shop</button>
+    </div>
+  </div>
+
+  <!-- CARD REWARD -->
+  <div id="reward-screen" class="screen">
+    <div class="reward-header">
+      <div class="reward-title" id="reward-title">Spoils of the Reflection</div>
+      <div class="reward-subtitle" id="reward-subtitle">Each sinner may take one card from the fallen.</div>
+    </div>
+    <div id="reward-blocks" style="width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: center; padding-bottom: 24px;"></div>
+    <div style="display: flex; gap: 12px; padding-bottom: 16px;">
+      <button class="btn primary" onclick="finishRewards()">Continue</button>
+    </div>
+  </div>
+
+  <!-- ENDING -->
+  <div id="ending-screen" class="screen">
+    <div class="ending-title" id="ending-title">VICTORY</div>
+    <div class="ornament">✦ ❖ ✦</div>
+    <div class="ending-flavor" id="ending-flavor">—</div>
+    <div class="ending-stats" id="ending-stats"></div>
+    <div style="display:flex; gap:12px;">
+      <button class="btn primary" onclick="resetGame()">Begin Anew</button>
+    </div>
+  </div>
+
+  <!-- DECK PEEK SIDEBAR -->
+  <div class="deck-peek" id="deck-peek">
+    <button class="deck-peek-close" onclick="closeDeckPeek()">✕</button>
+    <h3 id="deck-peek-title">Deck</h3>
+    <div id="deck-peek-content"></div>
+  </div>
+
+  <!-- TOOLTIP -->
+  <div id="tooltip" class="tooltip" style="display:none;"></div>
+</div>
+
+<script>
+  // =============================================================================
+  // MIRROR LABYRINTH — DECK COMBAT EDITION
+  // =============================================================================
+
+
+  const SINS = ['wrath','lust','sloth','gluttony','gloom','pride','envy'];
+  const AFFINITIES = ['slash','pierce','blunt'];
+
+  const CARDS = {
+    cinder_slash: { id:'cinder_slash', name:'Cinder Slash', sin:'wrath', aff:'slash', base:4, coins:2, perCoin:4, speedMin:3, speedMax:5, keywords:[{type:'burn',stack:1}], flavor:'Hot iron meets soft flesh.', imagePath:'assets/cards/cinder_slash.png', rarity:'common' },
+    pyre_pierce: { id:'pyre_pierce', name:'Pyre Pierce', sin:'wrath', aff:'pierce', base:5, coins:1, perCoin:7, speedMin:4, speedMax:6, keywords:[{type:'burn',stack:2}], flavor:'A skewer through the kindling.', imagePath:'assets/cards/pyre_pierce.png', rarity:'common' },
+    hymn_embers: { id:'hymn_embers', name:'Hymn of Embers', sin:'pride', aff:'slash', base:3, coins:3, perCoin:5, speedMin:2, speedMax:4, keywords:[], flavor:'Sing as it burns.', imagePath:'assets/cards/hymn_embers.png', rarity:'common' },
+    erase: { id:'erase', name:'Erase', sin:'pride', aff:'pierce', base:3, coins:3, perCoin:4, speedMin:4, speedMax:7, keywords:[{type:'fragile',stack:1}], flavor:'Some things deserve absence.', imagePath:'assets/cards/erase.png', rarity:'common' },
+    marginalia: { id:'marginalia', name:'Marginalia', sin:'gloom', aff:'slash', base:4, coins:2, perCoin:5, speedMin:3, speedMax:5, keywords:[{type:'fragile',stack:1}], flavor:'The note in the corner that ruins the page.', imagePath:'assets/cards/marginalia.png', rarity:'common' },
+    footnote_doom: { id:'footnote_doom', name:'Footnote: Doom', sin:'envy', aff:'pierce', base:6, coins:1, perCoin:9, speedMin:5, speedMax:8, keywords:[{type:'rupture',stack:3}], flavor:'Read the small print.', imagePath:'assets/cards/footnote_doom.png', rarity:'rare' },
+    carrion_hook: { id:'carrion_hook', name:'Carrion Hook', sin:'gloom', aff:'pierce', base:5, coins:2, perCoin:4, speedMin:3, speedMax:5, keywords:[{type:'bleed',stack:2}], flavor:'They hang what they catch.', imagePath:'assets/cards/carrion_hook.png', rarity:'common' },
+    cage_rattle: { id:'cage_rattle', name:'Cage Rattle', sin:'wrath', aff:'blunt', base:4, coins:2, perCoin:5, speedMin:4, speedMax:6, keywords:[{type:'tremor',stack:2}], flavor:'The bars do not break.', imagePath:'assets/cards/cage_rattle.png', rarity:'common' },
+    ninefold_quiet: { id:'ninefold_quiet', name:'Ninefold Quiet', sin:'sloth', aff:'blunt', base:7, coins:1, perCoin:8, speedMin:1, speedMax:3, keywords:[{type:'sinking',stack:2}], flavor:'Each silence is a heavier weight.', imagePath:'assets/cards/ninefold_quiet.png', rarity:'rare' },
+    lovers_cut: { id:'lovers_cut', name:"Lover's Cut", sin:'lust', aff:'slash', base:4, coins:2, perCoin:5, speedMin:4, speedMax:6, keywords:[{type:'bleed',stack:1}], flavor:'I have always loved you most when you bled.', imagePath:'assets/cards/lovers_cut.png', rarity:'common' },
+    slow_dance: { id:'slow_dance', name:'Slow Dance', sin:'lust', aff:'pierce', base:3, coins:3, perCoin:4, speedMin:2, speedMax:4, keywords:[{type:'sinking',stack:1}], flavor:'Step. Step. Stop.', imagePath:'assets/cards/slow_dance.png', rarity:'common' },
+    final_embrace: { id:'final_embrace', name:'Final Embrace', sin:'wrath', aff:'slash', base:8, coins:1, perCoin:9, speedMin:5, speedMax:7, keywords:[{type:'bleed',stack:3}], flavor:"Hold tight. Don't let go.", imagePath:'assets/cards/final_embrace.png', rarity:'rare' },
+    sluggard_smash: { id:'sluggard_smash', name:'Sluggard Smash', sin:'sloth', aff:'blunt', base:6, coins:2, perCoin:5, speedMin:1, speedMax:3, keywords:[{type:'tremor',stack:1}], flavor:'Slow. Sure. Sufficient.', imagePath:'assets/cards/sluggard_smash.png', rarity:'common' },
+    glut_snare: { id:'glut_snare', name:'Glut Snare', sin:'gluttony', aff:'pierce', base:4, coins:2, perCoin:4, speedMin:3, speedMax:5, keywords:[{type:'fragile',stack:2}], flavor:'It is hungry; it will not let go.', imagePath:'assets/cards/glut_snare.png', rarity:'common' },
+    belly_bog: { id:'belly_bog', name:'Belly of the Bog', sin:'gluttony', aff:'blunt', base:5, coins:2, perCoin:6, speedMin:2, speedMax:4, keywords:[{type:'sinking',stack:1}], flavor:'Down, and down, and down.', imagePath:'assets/cards/belly_bog.png', rarity:'rare' },
+    toll_once: { id:'toll_once', name:'Toll Once', sin:'pride', aff:'blunt', base:5, coins:2, perCoin:4, speedMin:4, speedMax:6, keywords:[], flavor:'Hear it.', imagePath:'assets/cards/toll_once.png', rarity:'common' },
+    toll_twice: { id:'toll_twice', name:'Toll Twice', sin:'pride', aff:'blunt', base:4, coins:2, perCoin:5, speedMin:3, speedMax:5, keywords:[{type:'tremor',stack:2}], flavor:'Now hear it again.', imagePath:'assets/cards/toll_twice.png', rarity:'common' },
+    toll_forever: { id:'toll_forever', name:'Toll Forever', sin:'gloom', aff:'pierce', base:6, coins:2, perCoin:6, speedMin:3, speedMax:6, keywords:[{type:'sinking',stack:2}], flavor:'It does not stop.', imagePath:'assets/cards/toll_forever.png', rarity:'rare' },
+    briar_lash: { id:'briar_lash', name:'Briar Lash', sin:'envy', aff:'slash', base:4, coins:2, perCoin:4, speedMin:4, speedMax:6, keywords:[{type:'bleed',stack:2}], flavor:'Roses by another name.', imagePath:'assets/cards/briar_lash.png', rarity:'common' },
+    rooted_stance: { id:'rooted_stance', name:'Rooted Stance', sin:'sloth', aff:'blunt', base:3, coins:3, perCoin:5, speedMin:2, speedMax:4, keywords:[], flavor:'I will not move. I cannot.', imagePath:'assets/cards/rooted_stance.png', rarity:'common' },
+    thorn_hymn: { id:'thorn_hymn', name:'Thorn Hymn', sin:'envy', aff:'pierce', base:6, coins:1, perCoin:8, speedMin:4, speedMax:7, keywords:[{type:'rupture',stack:2}], flavor:'Each verse opens a new wound.', imagePath:'assets/cards/thorn_hymn.png', rarity:'rare' },
+    soft_knife: { id:'soft_knife', name:'Soft Knife', sin:'envy', aff:'pierce', base:3, coins:3, perCoin:4, speedMin:5, speedMax:7, keywords:[{type:'bleed',stack:1}], flavor:'You barely felt it.', imagePath:'assets/cards/soft_knife.png', rarity:'common' },
+    echo_strike: { id:'echo_strike', name:'Echo Strike', sin:'pride', aff:'slash', base:4, coins:2, perCoin:5, speedMin:3, speedMax:6, keywords:[], flavor:'Heard it before.', imagePath:'assets/cards/echo_strike.png', rarity:'common' },
+    twin_tongue: { id:'twin_tongue', name:'Twin Tongue', sin:'envy', aff:'pierce', base:7, coins:1, perCoin:8, speedMin:5, speedMax:7, keywords:[{type:'bleed',stack:2},{type:'fragile',stack:1}], flavor:'One word in each ear, both lies.', imagePath:'assets/cards/twin_tongue.png', rarity:'rare' },
+    stone_knuckle: { id:'stone_knuckle', name:'Stone Knuckle', sin:'wrath', aff:'blunt', base:6, coins:2, perCoin:5, speedMin:3, speedMax:5, keywords:[{type:'tremor',stack:1}], flavor:'Plain. Heavy. Unanswerable.', imagePath:'assets/cards/stone_knuckle.png', rarity:'common' },
+    earth_embrace: { id:'earth_embrace', name:'Earth Embrace', sin:'gluttony', aff:'blunt', base:5, coins:2, perCoin:4, speedMin:2, speedMax:4, keywords:[{type:'sinking',stack:2}], flavor:'The ground takes everything in time.', imagePath:'assets/cards/earth_embrace.png', rarity:'common' },
+    i_am_no_one: { id:'i_am_no_one', name:'I Am No One', sin:'wrath', aff:'slash', base:7, coins:1, perCoin:8, speedMin:4, speedMax:7, keywords:[{type:'tremor',stack:3}], flavor:'You will not remember the strike, only that it landed.', imagePath:'assets/cards/i_am_no_one.png', rarity:'rare' },
+    tide_sweep: { id:'tide_sweep', name:'Tide Sweep', sin:'gloom', aff:'slash', base:4, coins:2, perCoin:5, speedMin:3, speedMax:5, keywords:[{type:'sinking',stack:1}], flavor:'Out, in, out again.', imagePath:'assets/cards/tide_sweep.png', rarity:'common' },
+    brine_pierce: { id:'brine_pierce', name:'Brine Pierce', sin:'gloom', aff:'pierce', base:5, coins:2, perCoin:4, speedMin:4, speedMax:6, keywords:[{type:'bleed',stack:1}], flavor:'Salt finds the wound.', imagePath:'assets/cards/brine_pierce.png', rarity:'common' },
+    salt_earth: { id:'salt_earth', name:'Salt the Earth', sin:'envy', aff:'slash', base:6, coins:2, perCoin:6, speedMin:3, speedMax:5, keywords:[{type:'fragile',stack:2}], flavor:'Nothing will grow here again.', imagePath:'assets/cards/salt_earth.png', rarity:'rare' },
+    vow_pierce: { id:'vow_pierce', name:'Vow Pierce', sin:'pride', aff:'pierce', base:4, coins:2, perCoin:5, speedMin:4, speedMax:6, keywords:[], flavor:'I swore I would.', imagePath:'assets/cards/vow_pierce.png', rarity:'common' },
+    stained_light: { id:'stained_light', name:'Stained Light', sin:'pride', aff:'slash', base:5, coins:2, perCoin:5, speedMin:3, speedMax:5, keywords:[{type:'fragile',stack:1}], flavor:'Beautiful through colored glass.', imagePath:'assets/cards/stained_light.png', rarity:'common' },
+    litany_strike: { id:'litany_strike', name:'Litany Strike', sin:'wrath', aff:'blunt', base:7, coins:1, perCoin:8, speedMin:4, speedMax:6, keywords:[{type:'burn',stack:2}], flavor:'A name spoken loud enough to wound.', imagePath:'assets/cards/litany_strike.png', rarity:'rare' },
+    dredge_mace: { id:'dredge_mace', name:'Dredge Mace', sin:'wrath', aff:'blunt', base:6, coins:2, perCoin:4, speedMin:2, speedMax:4, keywords:[{type:'tremor',stack:2}], flavor:'It came up out of something deep.', imagePath:'assets/cards/dredge_mace.png', rarity:'common' },
+    rust_cleave: { id:'rust_cleave', name:'Rust Cleave', sin:'gluttony', aff:'slash', base:5, coins:2, perCoin:5, speedMin:3, speedMax:5, keywords:[{type:'bleed',stack:1}], flavor:'Old steel still bites.', imagePath:'assets/cards/rust_cleave.png', rarity:'common' },
+    king_below: { id:'king_below', name:'King Below', sin:'pride', aff:'blunt', base:8, coins:1, perCoin:9, speedMin:3, speedMax:5, keywords:[{type:'tremor',stack:3}], flavor:'The throne was always under you.', imagePath:'assets/cards/king_below.png', rarity:'rare' },
+    reverberate: { id:'reverberate', name:'Reverberate', sin:'gloom', aff:'blunt', base:3, coins:2, perCoin:3, speedMin:2, speedMax:4, keywords:[{type:'sinking',stack:1}], flavor:'Sound, returning.', imagePath:'assets/cards/reverberate.png', rarity:'common' },
+    mirror_cut: { id:'mirror_cut', name:'Mirror Cut', sin:'envy', aff:'slash', base:4, coins:1, perCoin:5, speedMin:4, speedMax:6, keywords:[{type:'bleed',stack:1}], flavor:'A clean slice on a thin surface.', imagePath:'assets/cards/mirror_cut.png', rarity:'common' },
+    pilgrim_lash: { id:'pilgrim_lash', name:'Pilgrim Lash', sin:'gloom', aff:'pierce', base:4, coins:2, perCoin:4, speedMin:3, speedMax:5, keywords:[{type:'fragile',stack:1}], flavor:'Their journey makes a scar.', imagePath:'assets/cards/pilgrim_lash.png', rarity:'common' },
+    empty_vow: { id:'empty_vow', name:'Empty Vow', sin:'sloth', aff:'blunt', base:5, coins:1, perCoin:6, speedMin:1, speedMax:3, keywords:[{type:'fragile',stack:2}], flavor:'It meant nothing, even as it was said.', imagePath:'assets/cards/empty_vow.png', rarity:'rare' },
+    filth_bite: { id:'filth_bite', name:'Filth Bite', sin:'gluttony', aff:'pierce', base:5, coins:1, perCoin:5, speedMin:4, speedMax:7, keywords:[{type:'bleed',stack:2},{type:'rupture',stack:1}], flavor:'It takes more than it can chew.', imagePath:'assets/cards/filth_bite.png', rarity:'common' },
+    frenzy: { id:'frenzy', name:'Frenzy', sin:'wrath', aff:'slash', base:3, coins:3, perCoin:4, speedMin:5, speedMax:8, keywords:[], flavor:'Three strikes in a heartbeat.', imagePath:'assets/cards/frenzy.png', rarity:'common' },
+    sentence: { id:'sentence', name:'Sentence', sin:'pride', aff:'pierce', base:6, coins:2, perCoin:5, speedMin:4, speedMax:6, keywords:[{type:'fragile',stack:1}], flavor:'Decided.', imagePath:'assets/cards/sentence.png', rarity:'rare' },
+    verdict: { id:'verdict', name:'Verdict', sin:'wrath', aff:'slash', base:5, coins:2, perCoin:6, speedMin:3, speedMax:5, keywords:[{type:'tremor',stack:1}], flavor:'Final.', imagePath:'assets/cards/verdict.png', rarity:'rare' },
+    judgment_day: { id:'judgment_day', name:'Judgment Day', sin:'pride', aff:'blunt', base:8, coins:2, perCoin:7, speedMin:3, speedMax:5, keywords:[{type:'tremor',stack:3},{type:'fragile',stack:1}], flavor:'Unappealable.', imagePath:'assets/cards/judgment_day.png', rarity:'epic' },
+    iron_decree: { id:'iron_decree', name:'Iron Decree', sin:'pride', aff:'blunt', base:7, coins:2, perCoin:6, speedMin:3, speedMax:5, keywords:[{type:'tremor',stack:2}], flavor:'Sealed in metal, signed in blood.', imagePath:'assets/cards/iron_decree.png', rarity:'rare' },
+    mirror_shard: { id:'mirror_shard', name:'Mirror Shard', sin:'envy', aff:'slash', base:5, coins:3, perCoin:5, speedMin:4, speedMax:7, keywords:[{type:'bleed',stack:2},{type:'rupture',stack:1}], flavor:'Picked from the floor of yourself.', imagePath:'assets/cards/mirror_shard.png', rarity:'rare' },
+    final_word: { id:'final_word', name:'Final Word', sin:'wrath', aff:'pierce', base:9, coins:2, perCoin:8, speedMin:4, speedMax:7, keywords:[{type:'rupture',stack:3}], flavor:'There is nothing left to say.', imagePath:'assets/cards/final_word.png', rarity:'epic' },
+    mimic_slash: { id:'mimic_slash', name:'Mimic Slash', sin:'envy', aff:'slash', base:5, coins:2, perCoin:5, speedMin:4, speedMax:6, keywords:[], flavor:'Borrowed, badly.', imagePath:'assets/cards/mimic_slash.png', rarity:'common' },
+    steal_self: { id:'steal_self', name:'Steal Self', sin:'envy', aff:'pierce', base:4, coins:2, perCoin:6, speedMin:5, speedMax:7, keywords:[{type:'fragile',stack:2},{type:'sinking',stack:1}], flavor:'Whose face was that, again?', imagePath:'assets/cards/steal_self.png', rarity:'rare' },
+    warden_chain: { id:'warden_chain', name:'Chain of the Warden', sin:'pride', aff:'blunt', base:6, coins:3, perCoin:6, speedMin:4, speedMax:7, keywords:[{type:'tremor',stack:2},{type:'fragile',stack:1}], flavor:'You will be kept.', imagePath:'assets/cards/warden_chain.png', rarity:'epic' },
+    twin_blade: { id:'twin_blade', name:'Twin Blade', sin:'envy', aff:'slash', base:6, coins:2, perCoin:6, speedMin:5, speedMax:8, keywords:[{type:'bleed',stack:3}], flavor:'You always wanted to be the better one.', imagePath:'assets/cards/twin_blade.png', rarity:'epic' },
+    judges_gavel: { id:'judges_gavel', name:"Judge's Gavel", sin:'pride', aff:'blunt', base:7, coins:2, perCoin:7, speedMin:3, speedMax:6, keywords:[{type:'tremor',stack:2}], flavor:'Order in the court.', imagePath:'assets/cards/judges_gavel.png', rarity:'epic' },
+  };
+
+  const ROSTER = [
+    { id:'ash', name:'Ashveil', epithet:'The Burnt Choir', glyph:'A', color:'#c0382b', maxHp:75, weakness:'gloom', speedDice:2, deck:['cinder_slash','pyre_pierce','hymn_embers','cinder_slash'] },
+    { id:'lacuna', name:'Lacuna', epithet:'The Hollow Page', glyph:'L', color:'#5a3a6b', maxHp:65, weakness:'envy', speedDice:2, deck:['erase','marginalia','footnote_doom','erase'] },
+    { id:'corvus', name:'Corvus', epithet:'Of the Ninth Cage', glyph:'C', color:'#2a5e8a', maxHp:80, weakness:'pride', speedDice:2, deck:['carrion_hook','cage_rattle','ninefold_quiet','carrion_hook'] },
+    { id:'velour', name:'Velour', epithet:'The Patient Knife', glyph:'V', color:'#d97a2c', maxHp:60, weakness:'sloth', speedDice:3, deck:['lovers_cut','slow_dance','final_embrace','lovers_cut'] },
+    { id:'mire', name:'Mire', epithet:'Knee-Deep in It', glyph:'M', color:'#6b7a3a', maxHp:90, weakness:'lust', speedDice:2, deck:['sluggard_smash','glut_snare','belly_bog','sluggard_smash'] },
+    { id:'vesper', name:'Vesper', epithet:'The Last Bell', glyph:'V', color:'#c9a04a', maxHp:70, weakness:'wrath', speedDice:2, deck:['toll_once','toll_twice','toll_forever','toll_once'] },
+    { id:'thorne', name:'Thorne', epithet:'Iron Garden', glyph:'T', color:'#2a6b6b', maxHp:85, weakness:'gluttony', speedDice:2, deck:['briar_lash','rooted_stance','thorn_hymn','briar_lash'] },
+    { id:'sable', name:'Sable', epithet:'Whispers Twice', glyph:'S', color:'#5a3a6b', maxHp:55, weakness:'wrath', speedDice:3, deck:['soft_knife','echo_strike','twin_tongue','soft_knife'] },
+    { id:'foundling', name:'Foundling', epithet:'Without a Name', glyph:'F', color:'#8b4a2a', maxHp:100, weakness:'gloom', speedDice:2, deck:['stone_knuckle','earth_embrace','i_am_no_one','stone_knuckle'] },
+    { id:'orin', name:'Orin', epithet:'Cartographer of Salt', glyph:'O', color:'#2a6b6b', maxHp:70, weakness:'pride', speedDice:2, deck:['tide_sweep','brine_pierce','salt_earth','tide_sweep'] },
+    { id:'pia', name:'Pia', epithet:'Devotion in Glass', glyph:'P', color:'#c9a04a', maxHp:65, weakness:'envy', speedDice:2, deck:['vow_pierce','stained_light','litany_strike','vow_pierce'] },
+    { id:'rook', name:'Rook', epithet:'Crown Below', glyph:'R', color:'#6e0f0c', maxHp:95, weakness:'lust', speedDice:2, deck:['dredge_mace','rust_cleave','king_below','dredge_mace'] },
+  ];
+
+  const ENEMIES = {
+    echo:    { id:'echo', name:'Distorted Echo', glyph:'E', maxHp:50, weakness:'wrath', speedDice:2, deck:['reverberate','mirror_cut','reverberate'] },
+    hollow:  { id:'hollow', name:'Hollow Pilgrim', glyph:'H', maxHp:70, weakness:'pride', speedDice:2, deck:['pilgrim_lash','empty_vow','pilgrim_lash'] },
+    carrion: { id:'carrion', name:'Carrion Wretch', glyph:'C', maxHp:60, weakness:'lust', speedDice:3, deck:['filth_bite','frenzy','filth_bite'] },
+    judge:   { id:'judge', name:'Mirror Judge', glyph:'J', maxHp:110, weakness:'envy', speedDice:2, deck:['sentence','verdict','judgment_day','sentence'] },
+    twin:    { id:'twin', name:'The Other You', glyph:'T', maxHp:90, weakness:'gloom', speedDice:3, deck:['mimic_slash','steal_self','twin_blade','mimic_slash'] },
+    warden:  { id:'warden', name:'Warden of Reflections', glyph:'W', maxHp:200, weakness:'sloth', speedDice:3, deck:['iron_decree','mirror_shard','final_word','warden_chain','warden_chain'] },
+    hex:     { id:'hex', name:'Hexenfax', glyph:'X', maxHp:95, weakness:'envy', speedDice:3, deck:['mimic_slash','filth_bite','steal_self','frenzy'] },
+    crown:   { id:'crown', name:'Crown Without a Head', glyph:'K', maxHp:130, weakness:'wrath', speedDice:2, deck:['judges_gavel','iron_decree','sentence','judges_gavel'] },
+  };
+
+  const FLOORS_MAIN = [
+    { name:'First Reflection — Pride', boss:'judge', enemies:['echo','hollow','carrion'], elites:['hollow'] },
+    { name:'Second Reflection — Envy', boss:'twin', enemies:['hollow','carrion','judge'], elites:['judge'] },
+    { name:'Third Reflection — Wrath', boss:'warden', enemies:['carrion','judge','twin'], elites:['twin'] },
+  ];
+
+  function endlessFloor(idx) {
+    const themes = [
+      { name:'Reflection of Salt', enemies:['echo','carrion','hex'], elites:['twin','hex'], boss:'crown' },
+      { name:'Reflection of Iron', enemies:['hollow','judge','crown'], elites:['judge','crown'], boss:'warden' },
+      { name:'Reflection of Hunger', enemies:['carrion','hex','twin'], elites:['hex','crown'], boss:'twin' },
+      { name:'Reflection of Silence', enemies:['hollow','hex','crown'], elites:['warden','crown'], boss:'judge' },
+    ];
+    return themes[idx % themes.length];
+  }
+
+  const PASSIVES = [
+    { id:'sharp_steel', icon:'⚔', name:'Sharp Steel', desc:'Slash skills deal +15% damage.', effect:{ onDamageMult:{aff:'slash',mult:1.15}} },
+    { id:'piercing_will', icon:'✦', name:'Piercing Will', desc:'Pierce skills deal +15% damage.', effect:{ onDamageMult:{aff:'pierce',mult:1.15}} },
+    { id:'heavy_hand', icon:'✤', name:'Heavy Hand', desc:'Blunt skills deal +15% damage.', effect:{ onDamageMult:{aff:'blunt',mult:1.15}} },
+    { id:'ember_fed', icon:'☼', name:'Ember-Fed', desc:'Burn deals double damage on tick.', effect:{ burnMult:2 } },
+    { id:'open_veins', icon:'◇', name:'Open Veins', desc:'Bleed inflict adds +1 stack.', effect:{ bleedBonus:1 } },
+    { id:'fault_line', icon:'⌇', name:'Fault Line', desc:'Tremor stagger threshold reduced by 1.', effect:{ tremorThreshold:-1 } },
+    { id:'glass_souls', icon:'◈', name:'Glass Souls', desc:'Fragile multiplier increased.', effect:{ fragileMult:0.2 } },
+    { id:'undertow', icon:'∽', name:'Undertow', desc:'Sinking adds crit chance.', effect:{ sinkingCrit:0.05 } },
+    { id:'rupture_master', icon:'✸', name:'Rupture Master', desc:'Rupture detonates 1 stack earlier.', effect:{ ruptureThreshold:-1 } },
+    { id:'fast_breath', icon:'➻', name:'Fast Breath', desc:'+1 to all sinner speed dice.', effect:{ speedBonus:1 } },
+    { id:'second_wind', icon:'✚', name:'Second Wind', desc:'Heal 8 HP after every battle.', effect:{ postCombatHeal:8 } },
+    { id:'extra_card', icon:'◧', name:'Extra Card', desc:'Hand size +1 (max 5).', effect:{ handSize:1 } },
+    { id:'thick_skin', icon:'◐', name:'Thick Skin', desc:'+15 max HP all sinners.', effect:{ maxHpBonus:15 } },
+    { id:'patient_blade', icon:'⚜', name:'Patient Blade', desc:'+1 base damage at full HP.', effect:{ fullHpBonus:1 } },
+    { id:'crushing_blow', icon:'⚒', name:'Crushing Blow', desc:'+30% damage to staggered enemies.', effect:{ staggerBonus:0.3 } },
+    { id:'mirror_thirst', icon:'☬', name:'Mirror Thirst', desc:'Killing an enemy heals killer 10 HP.', effect:{ onKillHeal:10 } },
+    { id:'iron_resolve', icon:'☗', name:'Iron Resolve', desc:'Survive lethal once per battle at 1 HP.', effect:{ resolveOnce:true } },
+    { id:'extra_dice', icon:'◆', name:'Extra Dice', desc:'+1 speed die per turn for sinners.', effect:{ speedDiceBonus:1 } },
+    { id:'curse_collector', icon:'✶', name:'Curse Collector', desc:'Status keywords doubled.', effect:{ keywordMult:2 } },
+    { id:'cog_wealth', icon:'⚙', name:'Cog Wealth', desc:'+50% cogs from encounters.', effect:{ cogMult:0.5 } },
+  ];
+
+  const EVENTS = [
+    { title:'A Cracked Mirror', flavor:'A tall mirror, fissured down the middle. Your reflection lifts a hand before you do.',
+      choices:[
+        { text:'Reach into the crack.', cost:'Sinner -15 HP, +30 cogs.', effect:()=>{damageRandomLiving(15);gainCogs(30);return 'You drag out a fistful of brass.';} },
+        { text:'Turn away.', effect:()=>'The reflection bows.' },
+      ]},
+    { title:'The Weeping Door', flavor:'A door of dark wood weeps a thin, reddish sap.',
+      choices:[
+        { text:'Push it open.', cost:'A fight waits.', effect:()=>{pendingEventCombat=true;return 'Something is waiting.';} },
+        { text:'Lay your palm against the wood.', cost:'Heal party 20 HP.', effect:()=>{healAllParty(20);return 'Warmth blooms.';} },
+        { text:'Walk on.', effect:()=>'You leave the door behind.' },
+      ]},
+    { title:'A Coin in the Dust', flavor:'A copper coin glints. The face is unfamiliar yet missed.',
+      choices:[
+        { text:'Pocket it.', cost:'+25 cogs.', effect:()=>{gainCogs(25);return 'It is warm.';} },
+        { text:'Flip it.', cost:'+60 or -20 cogs.', effect:()=>Math.random()<0.5?(gainCogs(60),'Heads.'):(gainCogs(-20),'Tails.') },
+      ]},
+    { title:'A Garden of Knives', flavor:'Knives grow from the soil like flowers.',
+      choices:[
+        { text:'Take a knife.', cost:'Random sinner gains a random card.', effect:()=>{let r=randomLiving();if(!r)return 'No one alive.';let pool=Object.values(CARDS).filter(c=>c.rarity!=='epic');let c=pool[Math.floor(Math.random()*pool.length)];r.deck.push(c.id);return r.name+' takes the '+c.name+'.';} },
+        { text:'Cut your palm.', cost:'-10 HP, heal party 30.', effect:()=>{damageRandomLiving(10);healAllParty(30);return 'Blood for blood.';} },
+      ]},
+    { title:'The Choir of Wells', flavor:'Three wells, each humming a different note.',
+      choices:[
+        { text:'Drink from the first.', cost:'Heal full party.', effect:()=>{state.party.forEach(p=>{if(p.hp>0)p.hp=p.maxHp;});return 'Cool water.';} },
+        { text:'Drink from the second.', cost:'+40 cogs.', effect:()=>{gainCogs(40);return 'You spit out coins.';} },
+        { text:'Drink from the third.', cost:'Random sinner +10 max HP.', effect:()=>{let r=randomLiving();if(!r)return 'Silence.';r.maxHp+=10;r.hp=r.maxHp;return r.name+' grows stronger.';} },
+      ]},
+    { title:'An Old Map, Half-Burned', flavor:'A map smolders by the path.',
+      choices:[
+        { text:'Study it.', cost:'Gain a passive.', effect:()=>{pendingPassiveReward=true;return 'You commit it to memory.';} },
+        { text:'Burn the rest.', cost:'+50 cogs.', effect:()=>{gainCogs(50);return 'The ash is heavier.';} },
+      ]},
+    { title:'A Pact', flavor:'A figure in dark linen offers a contract.',
+      choices:[
+        { text:'Sign it.', cost:'+5 max HP all, -10 HP each.', effect:()=>{state.party.forEach(p=>{if(p.hp>0){p.maxHp+=5;p.hp=Math.max(1,p.hp-10);}});return 'It is done.';} },
+        { text:'Refuse.', effect:()=>'The figure does not seem hurt. It seems patient.' },
+      ]},
+  ];
+
+  const SHOP_ITEMS = [
+    { id:'heal-small', icon:'✚', name:'Bone Tonic', desc:'Heal one sinner 30 HP.', price:20, use:()=>{let r=randomLiving();if(r){r.hp=Math.min(r.maxHp,r.hp+30);toast(r.name+' healed for 30');}} },
+    { id:'heal-full', icon:'⚭', name:'Mirror Draught', desc:'Heal entire party fully.', price:60, use:()=>{state.party.forEach(p=>{if(p.hp>0)p.hp=p.maxHp;});toast('Party fully healed');} },
+    { id:'revive', icon:'✟', name:'Echo of Life', desc:'Revive one fallen sinner at half HP.', price:80, use:()=>{let d=state.party.find(p=>p.hp<=0);if(d){d.hp=Math.floor(d.maxHp/2);toast(d.name+' returns');}else toast('No one to revive');} },
+    { id:'random_card', icon:'✦', name:"Stranger's Card", desc:'A random sinner gains a random common card.', price:50, use:()=>{let r=randomLiving();if(!r)return;let pool=Object.values(CARDS).filter(c=>c.rarity==='common');let c=pool[Math.floor(Math.random()*pool.length)];r.deck.push(c.id);toast(r.name+' takes '+c.name);} },
+    { id:'maxhp', icon:'✧', name:'Marrow Draught', desc:'A random sinner +15 max HP.', price:45, use:()=>{let r=randomLiving();if(!r)return;r.maxHp+=15;r.hp+=15;toast(r.name+' grows hardier');} },
+    { id:'cleanse', icon:'◈', name:'Cleansing Salt', desc:'Remove status effects from party.', price:30, use:()=>{state.party.forEach(p=>{p.statuses={};});toast('Party cleansed');} },
+  ];
+
+  // =============================================================================
+  // GAME STATE
+  // =============================================================================
+  let state = null;
+  let pendingEventCombat = false;
+  let pendingPassiveReward = false;
+  let dragData = null;
+
+  function newGame(endless) {
+    state = {
+      selectedRoster: [],
+      party: [],
+      cogs: 50,
+      currentFloor: 0,
+      map: null,
+      currentNode: null,
+      visitedNodes: new Set(),
+      encounters: 0,
+      combat: null,
+      pendingShop: null,
+      pendingEvent: null,
+      pendingRewards: null,
+      activeSinnerId: null, // who the player is inspecting / selecting cards for
+      dragSelection: null,
+      log: [],
+      passives: [],
+      endless: !!endless,
+      elitesCleared: 0,
+    };
+  }
+
+  // =============================================================================
+  // SCREEN MANAGEMENT
+  // =============================================================================
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function showHowToPlay() {
+    alert(
+            `MIRROR LABYRINTH — DECK COMBAT
+
+▸ Each sinner has a DECK of cards. They draw a hand (4 default).
+▸ Each turn:
+  1. Speed dice are rolled for everyone (each combatant rolls X dice; each die = a speed value).
+  2. Drag a card from your hand onto an enemy. The card consumes one die.
+  3. Click an enemy to see their INTENT — what they'll attack, with what damage, at what speed.
+  4. To CLASH (cancel) an enemy attack, your speed must MATCH OR BEAT the enemy's chosen die.
+  5. Resolution proceeds in speed order — fastest first.
+▸ STATUS KEYWORDS:
+  • BURN — ticks damage at end of turn.
+  • BLEED — ticks damage when target uses a skill.
+  • RUPTURE — stacks; bursts for big damage when stack hits 5.
+  • FRAGILE — next hits taken are amplified.
+  • TREMOR — stacks toward stagger; at threshold target staggers.
+  • SINKING — lowers target's speed dice next turn; +crit hit.
+▸ After combat, each surviving sinner picks ONE card from the dead enemies' decks.
+▸ Boss + Elite + some events grant PASSIVES.
+▸ Beat 3 floors to escape — or enter ENDLESS for procedural reflections.`);
+  }
+
+  function goToRoster(endless) {
+    newGame(endless);
+    showScreen('roster-screen');
+    renderRoster();
+  }
+
+  function renderRoster() {
+    const grid = document.getElementById('roster-grid');
+    grid.innerHTML = '';
+    ROSTER.forEach(c => {
+      const isSel = state.selectedRoster.includes(c.id);
+      const card = document.createElement('div');
+      card.className = 'char-card' + (isSel ? ' selected' : '');
+      const cardCount = c.deck.length;
+      const sins = [...new Set(c.deck.map(id => CARDS[id].sin))];
+      card.innerHTML = `
+      <div class="char-portrait"><div class="glyph" style="color: ${c.color}">${c.glyph}</div></div>
+      <div class="char-name">${c.name}</div>
+      <div class="char-epithet">${c.epithet}</div>
+      <div class="char-stats">
+        <div class="stat">HP ${c.maxHp}</div>
+        <div class="stat">${cardCount} CARDS</div>
+        <div class="stat">${c.speedDice} DICE</div>
+      </div>
+      <div style="margin-top:6px; display:flex; gap:3px; flex-wrap:wrap;">
+        ${sins.map(s => `<div class="affinity-pip sin-${s}">${s.toUpperCase()}</div>`).join('')}
+      </div>
+      <div style="margin-top:4px; font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--ink-dim);">WEAK ${c.weakness.toUpperCase()}</div>`;
+      card.onclick = () => toggleRoster(c.id);
+      grid.appendChild(card);
+    });
+    updateRosterUI();
+  }
+
+  function toggleRoster(id) {
+    const idx = state.selectedRoster.indexOf(id);
+    if (idx >= 0) state.selectedRoster.splice(idx, 1);
+    else if (state.selectedRoster.length < 5) state.selectedRoster.push(id);
+    renderRoster();
+  }
+
+  function updateRosterUI() {
+    document.getElementById('roster-info').textContent = `SELECT 5 — ${state.selectedRoster.length} / 5`;
+    document.getElementById('confirm-roster').disabled = state.selectedRoster.length !== 5;
+    const preview = document.getElementById('party-preview');
+    preview.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const slot = document.createElement('div');
+      if (i < state.selectedRoster.length) {
+        const c = ROSTER.find(r => r.id === state.selectedRoster[i]);
+        slot.className = 'party-slot filled';
+        slot.style.color = c.color;
+        slot.textContent = c.glyph;
+      } else {
+        slot.className = 'party-slot';
+        slot.textContent = '·';
+      }
+      preview.appendChild(slot);
+    }
+  }
+
+  function confirmRoster() {
+    state.party = state.selectedRoster.map(id => {
+      const c = ROSTER.find(r => r.id === id);
+      return {
+        id: c.id, name: c.name, glyph: c.glyph, color: c.color,
+        maxHp: c.maxHp, hp: c.maxHp,
+        stagger: 0, staggerThreshold: Math.floor(c.maxHp / 2),
+        weakness: c.weakness,
+        speedDice: c.speedDice,
+        deck: [...c.deck], discard: [], hand: [],
+        statuses: {},
+        isPlayer: true,
+      };
+    });
+    generateMap();
+    showScreen('map-screen');
+    renderMap();
+    updateMapSidebar();
+  }
+
+  // =============================================================================
+  // MAP
+  // =============================================================================
+  function generateMap() {
+    const cols = state.endless && state.currentFloor >= 3 ? 4 : 5;
+    const rowsPerCol = cols === 5 ? [3, 4, 3, 4, 1] : [3, 3, 4, 1];
+    const map = { cols: [], edges: [] };
+    for (let c = 0; c < cols; c++) {
+      const col = [];
+      const n = rowsPerCol[c];
+      for (let r = 0; r < n; r++) {
+        let type;
+        if (c === 0) type = 'combat';
+        else if (c === cols - 1) type = 'boss';
+        else {
+          const roll = Math.random();
+          if (roll < 0.4) type = 'combat';
+          else if (roll < 0.55) type = 'elite';
+          else if (roll < 0.78) type = 'event';
+          else type = 'shop';
+        }
+        col.push({ id: `${c}-${r}`, col: c, row: r, type });
+      }
+      map.cols.push(col);
+    }
+    for (let c = 0; c < cols - 1; c++) {
+      const fromCol = map.cols[c];
+      const toCol = map.cols[c+1];
+      fromCol.forEach(from => {
+        const numEdges = Math.random() < 0.5 ? 1 : 2;
+        const sortedTargets = [...toCol].sort((a,b) => Math.abs(a.row/toCol.length - from.row/fromCol.length) - Math.abs(b.row/toCol.length - from.row/fromCol.length));
+        sortedTargets.slice(0, Math.min(numEdges, toCol.length)).forEach(t => map.edges.push({ from: from.id, to: t.id }));
+      });
+      toCol.forEach(t => {
+        if (!map.edges.some(e => e.to === t.id)) {
+          const closest = [...fromCol].sort((a,b) => Math.abs(a.row/fromCol.length - t.row/toCol.length) - Math.abs(b.row/fromCol.length - t.row/toCol.length))[0];
+          map.edges.push({ from: closest.id, to: t.id });
+        }
+      });
+    }
+    state.map = map;
+    state.currentNode = null;
+    state.visitedNodes = new Set();
+  }
+
+  function renderMap() {
+    const canvas = document.getElementById('map-canvas');
+    canvas.innerHTML = '';
+    const floor = currentFloorData();
+    document.getElementById('floor-name').textContent = floor.name;
+    const floorLabel = state.endless && state.currentFloor >= 3 ? `ENDLESS · ${state.currentFloor - 2}` : `FLOOR ${['I','II','III'][state.currentFloor]||'?'}`;
+    document.getElementById('floor-counter').textContent = floorLabel;
+
+    const COL_WIDTH = 200, ROW_HEIGHT = 110, PADDING_X = 80, PADDING_Y = 60;
+    const totalCols = state.map.cols.length;
+    const totalWidth = PADDING_X * 2 + (totalCols - 1) * COL_WIDTH + 80;
+    const maxRows = Math.max(...state.map.cols.map(c => c.length));
+    const totalHeight = PADDING_Y * 2 + (maxRows - 1) * ROW_HEIGHT + 80;
+    canvas.style.width = totalWidth + 'px';
+    canvas.style.minWidth = totalWidth + 'px';
+    canvas.style.height = totalHeight + 'px';
+
+    const positions = {};
+    state.map.cols.forEach((col, cIdx) => {
+      const colHeight = (col.length - 1) * ROW_HEIGHT;
+      const yOffset = (totalHeight - colHeight) / 2 - 28;
+      col.forEach((n, rIdx) => {
+        positions[n.id] = { x: PADDING_X + cIdx * COL_WIDTH, y: yOffset + rIdx * ROW_HEIGHT };
+      });
+    });
+    state.map.edges.forEach(e => {
+      const fromPos = positions[e.from], toPos = positions[e.to];
+      if (!fromPos || !toPos) return;
+      const fx = fromPos.x + 28, fy = fromPos.y + 28, tx = toPos.x + 28, ty = toPos.y + 28;
+      const dx = tx - fx, dy = ty - fy;
+      const len = Math.sqrt(dx*dx + dy*dy);
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      const edge = document.createElement('div');
+      const traversable = state.currentNode && e.from === state.currentNode && canTravelTo(findNode(e.to));
+      edge.className = 'map-edge' + (traversable ? ' traversable' : '');
+      edge.style.left = fx + 'px'; edge.style.top = fy + 'px';
+      edge.style.width = len + 'px';
+      edge.style.transform = `rotate(${angle}deg)`;
+      canvas.appendChild(edge);
+    });
+    state.map.cols.forEach(col => col.forEach(n => {
+      const pos = positions[n.id];
+      const node = document.createElement('div');
+      let cls = 'map-node';
+      if (n.type === 'elite') cls += ' elite';
+      const visited = state.visitedNodes.has(n.id);
+      const isCurrent = state.currentNode === n.id;
+      const available = canTravelTo(n);
+      if (isCurrent) cls += ' current';
+      else if (visited) cls += ' visited';
+      else if (available) cls += ' available';
+      else cls += ' unavailable';
+      node.className = cls;
+      node.style.left = pos.x + 'px'; node.style.top = pos.y + 'px';
+      const icons = { combat: '⚔', elite: '✦', event: '◈', shop: '◊', boss: '✠' };
+      node.innerHTML = `${icons[n.type]}<div class="map-node-label">${n.type.toUpperCase()}</div>`;
+      if (available) node.onclick = () => travelTo(n);
+      canvas.appendChild(node);
+    }));
+  }
+
+  function findNode(id) { for (const col of state.map.cols) for (const n of col) if (n.id === id) return n; return null; }
+  function canTravelTo(node) {
+    if (state.visitedNodes.has(node.id)) return false;
+    if (!state.currentNode) return node.col === 0;
+    const cur = findNode(state.currentNode);
+    if (!cur || node.col !== cur.col + 1) return false;
+    return state.map.edges.some(e => e.from === state.currentNode && e.to === node.id);
+  }
+  function travelTo(node) {
+    if (!canTravelTo(node)) return;
+    state.currentNode = node.id;
+    state.visitedNodes.add(node.id);
+    state.encounters++;
+    updateMapSidebar();
+    renderMap();
+    setTimeout(() => triggerNode(node), 200);
+  }
+  function triggerNode(node) {
+    if (node.type === 'combat') startCombat({ kind: 'normal' });
+    else if (node.type === 'elite') startCombat({ kind: 'elite' });
+    else if (node.type === 'boss') startCombat({ kind: 'boss' });
+    else if (node.type === 'event') startEvent();
+    else if (node.type === 'shop') startShop();
+  }
+
+  function currentFloorData() {
+    if (state.currentFloor < 3) return FLOORS_MAIN[state.currentFloor];
+    return endlessFloor(state.currentFloor - 3);
+  }
+
+  function updateMapSidebar() {
+    document.getElementById('stat-floor').textContent = state.endless && state.currentFloor >= 3 ? `ENDLESS ${state.currentFloor - 2}` : `${state.currentFloor + 1} / 3`;
+    document.getElementById('stat-cogs').textContent = state.cogs;
+    document.getElementById('stat-encounters').textContent = state.encounters;
+    const list = document.getElementById('party-list');
+    list.innerHTML = '';
+    state.party.forEach(p => {
+      const dead = p.hp <= 0;
+      const div = document.createElement('div');
+      div.className = 'party-mini' + (dead ? ' dead' : '');
+      div.innerHTML = `
+      <div class="party-mini-portrait" style="color: ${p.color}">${p.glyph}</div>
+      <div class="party-mini-info">
+        <div class="party-mini-name">${p.name}</div>
+        <div class="hp-bar"><div class="hp-bar-fill" style="width: ${dead ? 0 : (p.hp/p.maxHp*100)}%"></div></div>
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:${dead?'var(--ink-dim)':'var(--bone)'};">${dead ? '✝' : p.hp + '/' + p.maxHp}</div>`;
+      div.onclick = () => openDeckPeek(p);
+      list.appendChild(div);
+    });
+    // passives summary
+    const pl = document.getElementById('passives-list');
+    if (state.passives.length === 0) pl.innerHTML = '<div style="color:var(--ink-dim); font-style:italic;">— none yet —</div>';
+    else pl.innerHTML = state.passives.map(p => `<div title="${p.desc}" style="margin:3px 0; color:var(--gold);"><span style="margin-right:6px;">${p.icon}</span>${p.name}</div>`).join('');
+  }
+
+  function openDeckPeek(sinner) {
+    const peek = document.getElementById('deck-peek');
+    document.getElementById('deck-peek-title').textContent = sinner.name + '\'s Deck (' + sinner.deck.length + ')';
+    const groups = {};
+    sinner.deck.forEach(cid => { groups[cid] = (groups[cid] || 0) + 1; });
+    const content = document.getElementById('deck-peek-content');
+    content.innerHTML = '<div class="deck-peek-list">' +
+            Object.entries(groups).map(([cid, count]) => {
+              const c = CARDS[cid];
+              return `<div class="deck-peek-card">
+        <div class="name">${c.name}${count > 1 ? ' ×' + count : ''}</div>
+        <div class="meta">${c.sin.toUpperCase()} · ${c.aff.toUpperCase()} · ${c.base}+${c.coins}c×${c.perCoin}</div>
+        <div style="margin-top:4px; display:flex; gap:3px; flex-wrap:wrap;">
+          ${(c.keywords||[]).map(kw => `<span class="card-keyword status-${kw.type}">${kw.type[0].toUpperCase()}${kw.stack||''}</span>`).join('')}
+        </div>
+      </div>`;
+            }).join('') + '</div>';
+    peek.classList.add('open');
+  }
+  function closeDeckPeek() { document.getElementById('deck-peek').classList.remove('open'); }
+
+  // =============================================================================
+  // EVENT
+  // =============================================================================
+  function startEvent() {
+    const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+    state.pendingEvent = ev;
+    showScreen('event-screen');
+    document.getElementById('event-title').textContent = ev.title;
+    document.getElementById('event-flavor').textContent = ev.flavor;
+    const choices = document.getElementById('event-choices');
+    choices.innerHTML = '';
+    ev.choices.forEach((c, i) => {
+      const div = document.createElement('div');
+      div.className = 'event-choice';
+      div.innerHTML = `<span class="choice-marker">${['I','II','III'][i]}.</span> ${c.text}` + (c.cost ? `<span class="choice-cost">${c.cost}</span>` : '');
+      div.onclick = () => resolveEventChoice(c);
+      choices.appendChild(div);
+    });
+  }
+  function resolveEventChoice(choice) {
+    pendingEventCombat = false;
+    pendingPassiveReward = false;
+    const result = choice.effect();
+    document.getElementById('event-flavor').textContent = result;
+    document.getElementById('event-choices').innerHTML = `<button class="event-choice" onclick="finishEvent()" style="text-align:center;"><span class="choice-marker">→</span> Move on.</button>`;
+    updateMapSidebar();
+  }
+  function finishEvent() {
+    if (pendingEventCombat) { pendingEventCombat = false; startCombat({ kind: 'normal' }); }
+    else if (pendingPassiveReward) { pendingPassiveReward = false; offerPassiveReward('event'); }
+    else { afterEncounter(); }
+  }
+
+  // =============================================================================
+  // SHOP
+  // =============================================================================
+  function startShop() {
+    state.pendingShop = SHOP_ITEMS.map(i => ({ ...i, sold: false }));
+    showScreen('shop-screen');
+    document.getElementById('shop-cogs').textContent = state.cogs;
+    renderShop();
+  }
+  function renderShop() {
+    const grid = document.getElementById('shop-grid');
+    grid.innerHTML = '';
+    state.pendingShop.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'shop-item' + (item.sold ? ' sold' : '');
+      div.innerHTML = `
+      <div class="shop-item-icon" style="color: var(--gold);">${item.icon}</div>
+      <div class="shop-item-name">${item.name}</div>
+      <div class="shop-item-desc">${item.desc}</div>
+      <div class="shop-item-price">⚙ ${item.price} COGS ${item.sold ? '· SOLD' : ''}</div>`;
+      if (!item.sold) div.onclick = () => buyShopItem(idx);
+      grid.appendChild(div);
+    });
+  }
+  function buyShopItem(idx) {
+    const item = state.pendingShop[idx];
+    if (item.sold || state.cogs < item.price) { if (!item.sold) toast('Not enough cogs'); return; }
+    state.cogs -= item.price;
+    item.sold = true;
+    item.use();
+    document.getElementById('shop-cogs').textContent = state.cogs;
+    renderShop();
+    updateMapSidebar();
+  }
+  function leaveShop() { state.pendingShop = null; afterEncounter(); }
+
+  // =============================================================================
+  // COMBAT — SETUP
+  // =============================================================================
+  function startCombat(opts) {
+    const floor = currentFloorData();
+    const kind = opts.kind;
+    let enemyIds;
+    if (kind === 'boss') enemyIds = [floor.boss];
+    else if (kind === 'elite') {
+      enemyIds = [floor.elites[Math.floor(Math.random()*floor.elites.length)]];
+      if (Math.random() < 0.5) enemyIds.push(floor.enemies[Math.floor(Math.random()*floor.enemies.length)]);
+    } else {
+      const pool = floor.enemies;
+      const count = 1 + Math.floor(Math.random() * 2) + (state.currentFloor === 2 ? 1 : 0);
+      enemyIds = [];
+      for (let i = 0; i < Math.min(count, 3); i++) enemyIds.push(pool[Math.floor(Math.random()*pool.length)]);
+    }
+    const scaleByFloor = 1 + state.currentFloor * 0.15;
+    const enemies = enemyIds.map((id, i) => {
+      const e = ENEMIES[id];
+      return {
+        id: id + '-' + i, baseId: id,
+        name: e.name, glyph: e.glyph, color: '#b1241f',
+        maxHp: Math.round(e.maxHp * scaleByFloor), hp: Math.round(e.maxHp * scaleByFloor),
+        stagger: 0, staggerThreshold: Math.floor(e.maxHp * scaleByFloor / 2),
+        weakness: e.weakness,
+        speedDice: e.speedDice + (kind === 'elite' ? 1 : 0) + (kind === 'boss' ? 1 : 0),
+        deck: [...e.deck], discard: [], hand: [],
+        statuses: {},
+        isPlayer: false,
+        intent: null, // {cardId, targetId, speed}
+      };
+    });
+    state.combat = {
+      enemies, turn: 0, kind, log: [],
+      plannedActions: {}, // sinnerId -> { cardId, targetId, dieIdx }
+      sinnerSpeeds: {},   // sinnerId -> [d1, d2, ...]
+      enemySpeeds: {},
+      sinnerUsedDice: {}, // sinnerId -> set of dice indices used
+      iresolveUsed: {},   // sinnerId -> bool
+    };
+    // initialize hands
+    state.party.forEach(p => {
+      if (p.hp > 0) {
+        p.discard = [];
+        p.hand = [];
+        drawCards(p, getHandSize());
+      }
+    });
+    state.combat.enemies.forEach(e => {
+      e.discard = [];
+      e.hand = [];
+      drawCards(e, 4);
+    });
+    showScreen('combat-screen');
+    document.getElementById('encounter-name').textContent = `— ${enemies.length === 1 ? enemies[0].name : enemies.length + ' Foes'} —`;
+    logCombat('Encounter begins.', 'system');
+    beginTurn();
+  }
+
+  function getHandSize() { let base = 4; state.passives.forEach(p => { if (p.effect.handSize) base += p.effect.handSize; }); return Math.min(5, base); }
+
+
+  function drawCards(combatant, n) {
+    for (let i = 0; i < n; i++) {
+      if (combatant.deck.length === 0) {
+        combatant.deck = combatant.discard;
+        combatant.discard = [];
+        shuffle(combatant.deck);
+      }
+      if (combatant.deck.length === 0) break;
+      combatant.hand.push(combatant.deck.shift());
+    }
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+
+  function beginTurn() {
+    state.combat.turn++;
+    state.party.forEach(p => { if (p.hp > 0) drawCards(p, getHandSize() - p.hand.length); });
+    state.combat.enemies.forEach(e => { if (e.hp > 0) drawCards(e, 4 - e.hand.length); });
+    state.combat.sinnerSpeeds = {};
+    state.combat.sinnerUsedDice = {};
+    state.combat.plannedActions = {};
+    state.party.forEach(p => { if (p.hp <= 0) return; state.combat.sinnerSpeeds[p.id] = rollSpeedDice(p); state.combat.sinnerUsedDice[p.id] = new Set(); });
+    state.combat.enemySpeeds = {};
+    state.combat.enemies.forEach(e => { if (e.hp <= 0) return; state.combat.enemySpeeds[e.id] = rollSpeedDice(e); planEnemyIntent(e); });
+    document.getElementById('combat-phase').textContent = 'Plan Your Attacks';
+    if (!state.activeSinnerId || !state.party.find(p => p.id === state.activeSinnerId && p.hp > 0)) {
+      const first = state.party.find(p => p.hp > 0);
+      state.activeSinnerId = first ? first.id : null;
+    }
+    renderCombat();
+  }
+
+  function rollSpeedDice(combatant) {
+    let count = combatant.speedDice;
+    if (combatant.isPlayer) state.passives.forEach(pp => { if (pp.effect.speedDiceBonus) count += pp.effect.speedDiceBonus; });
+    const sinking = (combatant.statuses && combatant.statuses.sinking) || 0;
+    count = Math.max(1, count - Math.floor(sinking/3));
+    const dice = [];
+    let bonus = 0;
+    if (combatant.isPlayer) state.passives.forEach(pp => { if (pp.effect.speedBonus) bonus += pp.effect.speedBonus; });
+    for (let i = 0; i < count; i++) {
+      const val = 1 + Math.floor(Math.random()*6) + bonus;
+      dice.push(val);
+    }
+    dice.sort((a,b) => b-a);
+    return dice;
+  }
+
+  function planEnemyIntent(enemy) {
+    if (enemy.hand.length === 0) drawCards(enemy, 4);
+    if (enemy.hand.length === 0) { enemy.intent = null; return; }
+    const cardIdx = Math.floor(Math.random()*enemy.hand.length);
+    const cardId = enemy.hand[cardIdx];
+    const livingParty = state.party.filter(p => p.hp > 0);
+    if (livingParty.length === 0) { enemy.intent = null; return; }
+    const target = livingParty[Math.floor(Math.random()*livingParty.length)];
+    const speeds = state.combat.enemySpeeds[enemy.id];
+    enemy.intent = { cardIdx, cardId, targetId:target.id, dieIdx:0, speed:speeds[0] };
+  }
+
+  // =============================================================================
+  // COMBAT — RENDER
+  // =============================================================================
+  function renderCombat() {
+    const battlefield = document.getElementById('battlefield');
+    [...battlefield.querySelectorAll('.fighter')].forEach(f => f.remove());
+    state.party.forEach((p,idx) => { battlefield.appendChild(makeFighter(p, false, 80+idx*95, 180+(idx%2)*30)); });
+    state.combat.enemies.forEach((e,idx) => { battlefield.appendChild(makeFighter(e, true, 80+idx*110, 180+(idx%2)*30)); });
+    document.getElementById('turn-marker').textContent = 'TURN '+state.combat.turn;
+    renderHand();
+    renderActiveSinnerBar();
+    drawTargetLines();
+  }
+
+  function makeFighter(c, isEnemy, baseX, baseY) {
+    const div = document.createElement('div');
+    let cls = 'fighter'+(isEnemy?' enemy':'');
+    if (c.hp <= 0) cls += ' dead';
+    if (c.statuses && c.statuses.staggered) cls += ' fighter-staggered';
+    if (!isEnemy && state.activeSinnerId === c.id) cls += ' selected';
+    div.className = cls;
+    div.dataset.combatantId = c.id;
+    div.dataset.isEnemy = isEnemy?'1':'0';
+    if (isEnemy) { div.style.right = baseX+'px'; div.style.bottom = baseY+'px'; }
+    else { div.style.left = baseX+'px'; div.style.bottom = baseY+'px'; }
+    const statusBadges = Object.entries(c.statuses||{}).filter(([k,v])=>v>0&&k!=='staggered').map(([k,v])=>'<span class="fighter-status-badge status-'+k+'">'+k.charAt(0).toUpperCase()+v+'</span>').join('');
+    const statusRow = statusBadges ? '<div class="fighter-status-row">'+statusBadges+'</div>' : '';
+    let speedDisplay = '';
+    if (state.combat) {
+      const speeds = isEnemy ? state.combat.enemySpeeds[c.id] : state.combat.sinnerSpeeds[c.id];
+      if (speeds && c.hp > 0) {
+        const used = !isEnemy ? state.combat.sinnerUsedDice[c.id] : null;
+        const enemyAssigned = isEnemy && c.intent ? c.intent.dieIdx : -1;
+        speedDisplay = '<div class="fighter-speed">'+speeds.map((s,i)=>{
+          let cl = 'speed-die';
+          if (!isEnemy && used && used.has(i)) cl += ' used';
+          if (isEnemy && i === enemyAssigned) cl += ' assigned';
+          return '<div class="'+cl+'">'+s+'</div>';
+        }).join('')+'</div>';
+      }
+    }
+    let intentBubble = '';
+    if (isEnemy && c.hp > 0 && c.intent) {
+      const card = CARDS[c.intent.cardId];
+      const target = state.party.find(p => p.id === c.intent.targetId);
+      const minDmg = card.base, maxDmg = card.base + card.coins*card.perCoin;
+      intentBubble = '<div class="intent-bubble"><div class="intent-line skill-name">'+card.name+'</div><div class="intent-line target">→ '+(target?target.name:'?')+'</div><div class="intent-line dmg">'+minDmg+'–'+maxDmg+' '+card.aff.toUpperCase()+'</div><div class="intent-line speed">SPEED '+c.intent.speed+'</div></div>';
+    }
+    const hpPct = Math.max(0, c.hp/c.maxHp*100);
+    const stagPct = Math.max(0, c.stagger/c.staggerThreshold*100);
+    const deadMark = c.hp <= 0 ? '<div class="fighter-dead-mark">✝</div>' : '';
+    div.innerHTML = speedDisplay + statusRow + intentBubble +
+            '<div class="fighter-body" style="color:'+c.color+'"><div class="fighter-head">'+c.glyph+'</div><div class="fighter-torso"></div>'+deadMark+'</div>' +
+            '<div class="fighter-shadow"></div>' +
+            '<div class="fighter-plate" style="color:'+c.color+'"><div class="fighter-name">'+c.name+'</div><div class="fighter-bars"><div class="f-bar"><div class="f-bar-fill f-hp-fill" style="width:'+hpPct+'%"></div></div><div class="f-bar-text">'+Math.max(0,Math.ceil(c.hp))+' / '+c.maxHp+'</div><div class="f-bar"><div class="f-bar-fill f-stagger-fill" style="width:'+stagPct+'%"></div></div></div></div>';
+    if (c.hp > 0) {
+      div.style.cursor = 'pointer';
+      if (isEnemy) {
+        div.addEventListener('dragover', e => e.preventDefault());
+        div.addEventListener('drop', e => { e.preventDefault(); if (dragData) onDropCardOnEnemy(c, dragData.cardIdx, dragData.dieIdx); dragData = null; });
+        div.onclick = () => showEnemyTooltip(c);
+      } else {
+        div.onclick = () => setActiveSinner(c.id);
+      }
+    }
+    return div;
+  }
+
+  function setActiveSinner(id) { state.activeSinnerId = id; renderCombat(); }
+
+  function renderActiveSinnerBar() {
+    const sinner = state.party.find(p => p.id === state.activeSinnerId);
+    if (!sinner || sinner.hp <= 0) {
+      document.getElementById('active-glyph').textContent = '?';
+      document.getElementById('active-name').textContent = 'Click a sinner above';
+      document.getElementById('active-meta').textContent = 'their hand will appear here';
+      document.getElementById('active-deck').textContent = '';
+      document.getElementById('info-speed').textContent = '—';
+      return;
+    }
+    document.getElementById('active-glyph').textContent = sinner.glyph;
+    document.getElementById('active-glyph').style.color = sinner.color;
+    document.getElementById('active-name').textContent = sinner.name;
+    const speeds = state.combat.sinnerSpeeds[sinner.id] || [];
+    const used = state.combat.sinnerUsedDice[sinner.id] || new Set();
+    const remaining = speeds.filter((_,i) => !used.has(i));
+    document.getElementById('active-meta').textContent = 'Speed dice: ' + speeds.map((s,i) => used.has(i)?'('+s+')':s).join(' · ');
+    document.getElementById('active-deck').textContent = 'DECK '+sinner.deck.length+' · DISCARD '+sinner.discard.length;
+    document.getElementById('info-speed').textContent = remaining.length ? remaining.join(',') : 'used';
+    const queued = Object.keys(state.combat.plannedActions).length;
+    const living = state.party.filter(p => p.hp > 0).length;
+    document.getElementById('info-queued').textContent = queued+'/'+living;
+  }
+
+  function renderHand() {
+    const handEl = document.getElementById('hand');
+    handEl.innerHTML = '';
+    const sinner = state.party.find(p => p.id === state.activeSinnerId);
+    if (!sinner || sinner.hp <= 0) { handEl.innerHTML = '<div class="card-empty">Select a sinner above to see their hand.</div>'; return; }
+    const used = state.combat.sinnerUsedDice[sinner.id] || new Set();
+    const speeds = state.combat.sinnerSpeeds[sinner.id] || [];
+    const planned = state.combat.plannedActions[sinner.id];
+    const noDieAvailable = used.size >= speeds.length;
+    sinner.hand.forEach((cardId, idx) => {
+      const card = CARDS[cardId];
+      const isQueued = planned && planned.cardIdx === idx;
+      const disabled = !isQueued && noDieAvailable;
+      handEl.appendChild(makeCardElement(card, idx, sinner, isQueued, disabled));
+    });
+  }
+
+  function makeCardElement(card, handIdx, owner, isQueued, isDisabled) {
+    const div = document.createElement('div');
+    div.className = 'card'+(isQueued?' queued':'')+(isDisabled?' disabled':'');
+    div.draggable = !isDisabled;
+    if (!isDisabled) {
+      div.addEventListener('dragstart', e => {
+        const speeds = state.combat.sinnerSpeeds[owner.id] || [];
+        const used = state.combat.sinnerUsedDice[owner.id] || new Set();
+        let dieIdx = -1;
+        for (let i = 0; i < speeds.length; i++) if (!used.has(i)) { dieIdx = i; break; }
+        const planned = state.combat.plannedActions[owner.id];
+        if (planned && planned.cardIdx === handIdx) dieIdx = planned.dieIdx;
+        if (dieIdx === -1) { e.preventDefault(); return; }
+        dragData = { cardIdx:handIdx, dieIdx, sinnerId:owner.id };
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', card.id);
+        div.classList.add('dragging');
+      });
+      div.addEventListener('dragend', () => div.classList.remove('dragging'));
+    }
+    div.addEventListener('mouseenter', e => showCardTooltip(card, e));
+    div.addEventListener('mouseleave', hideTooltip);
+    div.addEventListener('mousemove', moveTooltip);
+    const affClass = 'aff-'+card.aff;
+    const artSVG = generateCardArt(card);
+    const coinPips = [];
+    for (let i = 0; i < card.coins; i++) coinPips.push('<div class="card-coin-pip">'+card.perCoin+'</div>');
+    const keywords = (card.keywords||[]).map(kw => '<span class="card-keyword status-'+kw.type+'">'+kw.type.toUpperCase()+' '+kw.stack+'</span>').join('');
+    div.innerHTML = '<div class="card-cost">'+card.coins+'</div><div class="card-banner '+affClass+'">'+card.aff.toUpperCase()+'</div><div class="card-art">'+artSVG+'</div><div class="card-name">'+card.name+'</div><div class="card-coins-row">'+coinPips.join('')+'</div><div class="card-stats"><div><span class="card-stat-label">BASE</span>'+card.base+'</div><div><span class="card-stat-label">MAX</span>'+(card.base+card.coins*card.perCoin)+'</div><div><span class="card-stat-label">SPD</span>'+card.speedMin+'-'+card.speedMax+'</div></div><div class="card-keywords">'+keywords+'</div><div class="card-flavor">'+(card.flavor||'')+'</div>';
+    if (card.imagePath) {
+      const img = new Image();
+      img.onload = () => { const a = div.querySelector('.card-art'); if (a) a.innerHTML = '<img src="'+card.imagePath+'" style="width:100%;height:100%;object-fit:cover;" />'; };
+      img.onerror = () => {};
+      img.src = card.imagePath;
+    }
+    return div;
+  }
+
+  // procedural card art — sin-color radial mandala + affinity glyph
+  function generateCardArt(card) {
+    const sinHex = {wrath:'#c0382b',lust:'#d97a2c',sloth:'#c4a042',gluttony:'#5a8a3a',gloom:'#2a5e8a',pride:'#6b46a8',envy:'#2d8585'}[card.sin];
+    const affGlyph = {slash:'M 75 30 L 105 95 M 95 30 L 65 95', pierce:'M 85 25 L 85 100 M 75 35 L 95 35 M 78 90 L 92 90', blunt:'M 65 50 L 105 50 L 105 90 L 65 90 Z'}[card.aff];
+    let hash = 0;
+    for (let i = 0; i < card.id.length; i++) hash = ((hash<<5)-hash) + card.id.charCodeAt(i);
+    hash = Math.abs(hash);
+    const angles = [];
+    for (let i = 0; i < 8; i++) angles.push((hash >> i) & 1 ? (45*i) : (45*i + 22));
+    const rays = angles.map(a => '<line x1="85" y1="55" x2="'+(85+60*Math.cos(a*Math.PI/180))+'" y2="'+(55+60*Math.sin(a*Math.PI/180))+'" stroke="'+sinHex+'" stroke-width="0.5" opacity="0.4"/>').join('');
+    return '<svg viewBox="0 0 170 110" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="g-'+card.id+'" cx="50%" cy="50%" r="60%"><stop offset="0%" stop-color="'+sinHex+'" stop-opacity="0.6"/><stop offset="60%" stop-color="'+sinHex+'" stop-opacity="0.15"/><stop offset="100%" stop-color="#0a0608" stop-opacity="1"/></radialGradient></defs><rect width="170" height="110" fill="url(#g-'+card.id+')"/>'+rays+'<circle cx="85" cy="55" r="34" fill="none" stroke="'+sinHex+'" stroke-width="1" opacity="0.5"/><circle cx="85" cy="55" r="22" fill="none" stroke="'+sinHex+'" stroke-width="0.5" opacity="0.7"/><path d="'+affGlyph+'" stroke="#e8dccb" stroke-width="2.5" fill="none" stroke-linecap="round" transform="translate(0, 5)"/><rect x="0.5" y="0.5" width="169" height="109" fill="none" stroke="'+sinHex+'" stroke-width="1" opacity="0.4"/></svg>';
+  }
+
+  function showCardTooltip(card, evt) {
+    const tt = document.getElementById('tooltip');
+    tt.innerHTML = '<div class="tooltip-name">'+card.name+'</div><div class="tooltip-meta">'+card.sin.toUpperCase()+' · '+card.aff.toUpperCase()+' · BASE '+card.base+' +'+card.coins+'×'+card.perCoin+' · SPD '+card.speedMin+'-'+card.speedMax+'</div><div class="tooltip-desc">'+(card.flavor||'')+'</div><div class="tooltip-keywords">'+(card.keywords||[]).map(kw=>'<span class="card-keyword status-'+kw.type+'">'+kw.type.toUpperCase()+' '+kw.stack+'</span>').join('')+'</div>';
+    tt.style.display = 'block';
+    moveTooltip(evt);
+  }
+  function moveTooltip(evt) {
+    const tt = document.getElementById('tooltip');
+    if (tt.style.display !== 'block') return;
+    const x = evt.clientX+16, y = evt.clientY+16;
+    const w = tt.offsetWidth, h = tt.offsetHeight;
+    tt.style.left = Math.min(x, window.innerWidth-w-8)+'px';
+    tt.style.top = Math.min(y, window.innerHeight-h-8)+'px';
+  }
+  function hideTooltip() { document.getElementById('tooltip').style.display = 'none'; }
+  function showEnemyTooltip(enemy) {
+    if (!enemy.intent) return;
+    const card = CARDS[enemy.intent.cardId];
+    toast(enemy.name+' → '+card.name+' (SPD '+enemy.intent.speed+')');
+  }
+
+
+  function onDropCardOnEnemy(enemy, cardIdx, dieIdx) {
+    const sinner = state.party.find(p => p.id === state.activeSinnerId);
+    if (!sinner || sinner.hp <= 0) return;
+    const prev = state.combat.plannedActions[sinner.id];
+    if (prev) state.combat.sinnerUsedDice[sinner.id].delete(prev.dieIdx);
+    state.combat.plannedActions[sinner.id] = { cardIdx, targetId:enemy.id, dieIdx };
+    state.combat.sinnerUsedDice[sinner.id].add(dieIdx);
+    renderCombat();
+  }
+
+  function clearQueuedCards() {
+    state.combat.plannedActions = {};
+    state.party.forEach(p => state.combat.sinnerUsedDice[p.id] = new Set());
+    renderCombat();
+  }
+
+  function drawTargetLines() {
+    const svg = document.getElementById('target-lines');
+    if (!svg) return;
+    const battlefield = document.getElementById('battlefield');
+    const bfRect = battlefield.getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${bfRect.width} ${bfRect.height}`);
+    svg.innerHTML = '';
+    // sinner queued targets — gold
+    Object.entries(state.combat.plannedActions).forEach(([pid, q]) => {
+      const fromEl = document.querySelector(`.fighter[data-combatant-id="${pid}"]`);
+      const toEl = document.querySelector(`.fighter[data-combatant-id="${q.targetId}"]`);
+      if (!fromEl || !toEl) return;
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+      const x1 = fromRect.left + fromRect.width/2 - bfRect.left;
+      const y1 = fromRect.top + 40 - bfRect.top;
+      const x2 = toRect.left + toRect.width/2 - bfRect.left;
+      const y2 = toRect.top + 40 - bfRect.top;
+      const cy = Math.min(y1, y2) - 60;
+      const path = `M ${x1} ${y1} Q ${(x1+x2)/2} ${cy} ${x2} ${y2}`;
+      svg.insertAdjacentHTML('beforeend', `<path d="${path}" stroke="rgba(201,160,74,0.7)" stroke-width="2" fill="none" stroke-dasharray="6 4"><animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1s" repeatCount="indefinite"/></path><circle cx="${x2}" cy="${y2}" r="6" fill="none" stroke="var(--blood-bright)" stroke-width="2"><animate attributeName="r" from="4" to="14" dur="1s" repeatCount="indefinite"/><animate attributeName="opacity" from="1" to="0" dur="1s" repeatCount="indefinite"/></circle>`);
+    });
+    // enemy intent — red
+    state.combat.enemies.forEach(e => {
+      if (!e.intent || e.hp <= 0) return;
+      const fromEl = document.querySelector(`.fighter[data-combatant-id="${e.id}"]`);
+      const toEl = document.querySelector(`.fighter[data-combatant-id="${e.intent.targetId}"]`);
+      if (!fromEl || !toEl) return;
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+      const x1 = fromRect.left + fromRect.width/2 - bfRect.left;
+      const y1 = fromRect.top + 40 - bfRect.top;
+      const x2 = toRect.left + toRect.width/2 - bfRect.left;
+      const y2 = toRect.top + 40 - bfRect.top;
+      const cy = Math.min(y1, y2) - 60;
+      const path = `M ${x1} ${y1} Q ${(x1+x2)/2} ${cy} ${x2} ${y2}`;
+      // Determine if a sinner is faster than this attack (could clash)
+      const targetSinner = state.party.find(p => p.id === e.intent.targetId);
+      let canClash = false;
+      if (targetSinner && targetSinner.hp > 0) {
+        const planned = state.combat.plannedActions[targetSinner.id];
+        if (planned && planned.targetId === e.id) {
+          const sinnerSpeed = state.combat.sinnerSpeeds[targetSinner.id][planned.dieIdx];
+          if (sinnerSpeed >= e.intent.speed) canClash = true;
+        }
+      }
+      const color = canClash ? 'var(--gold)' : 'rgba(177,36,31,0.6)';
+      svg.insertAdjacentHTML('beforeend', `<path d="${path}" stroke="${color}" stroke-width="${canClash?2.5:1.5}" fill="none" stroke-dasharray="3 3"/><circle cx="${x2}" cy="${y2}" r="5" fill="${canClash?'var(--gold)':'var(--blood)'}" opacity="0.8"/>`);
+    });
+  }
+
+  // =============================================================================
+  // COMBAT — TURN EXECUTION
+  // =============================================================================
+  function executeTurn() {
+    // queue up auto actions for unassigned living sinners (use first unused die + first card)
+    state.party.forEach(p => {
+      if (p.hp <= 0 || (p.statuses && p.statuses.staggered)) return;
+      if (state.combat.plannedActions[p.id]) return;
+      const speeds = state.combat.sinnerSpeeds[p.id] || [];
+      const used = state.combat.sinnerUsedDice[p.id] || new Set();
+      let dieIdx = -1;
+      for (let i = 0; i < speeds.length; i++) if (!used.has(i)) { dieIdx = i; break; }
+      if (dieIdx === -1 || p.hand.length === 0) return;
+      const target = state.combat.enemies.find(e => e.hp > 0);
+      if (target) {
+        state.combat.plannedActions[p.id] = { cardIdx: 0, targetId: target.id, dieIdx };
+        state.combat.sinnerUsedDice[p.id].add(dieIdx);
+      }
+    });
+    // build all actions: sinners + enemies
+    const actions = [];
+    Object.entries(state.combat.plannedActions).forEach(([pid, q]) => {
+      const p = state.party.find(x => x.id === pid);
+      if (!p || p.hp <= 0) return;
+      const cardId = p.hand[q.cardIdx];
+      const card = CARDS[cardId];
+      const speed = state.combat.sinnerSpeeds[pid][q.dieIdx];
+      actions.push({ actor: p, isPlayer: true, cardId, card, targetId: q.targetId, speed, sourceCardIdx: q.cardIdx });
+    });
+    state.combat.enemies.forEach(e => {
+      if (e.hp <= 0 || (e.statuses && e.statuses.staggered) || !e.intent) return;
+      const cardId = e.hand[e.intent.cardIdx];
+      const card = CARDS[cardId];
+      actions.push({ actor: e, isPlayer: false, cardId, card, targetId: e.intent.targetId, speed: e.intent.speed, sourceCardIdx: e.intent.cardIdx });
+    });
+    // detect clashes — when two combatants are targeting each other, AND the redirector (the slower) was redirected by faster
+    // Strict Ruina: A clash happens when sinner attacks an enemy that is attacking that sinner. If sinnerSpeed >= enemySpeed, the sinner can intercept and clash. Otherwise the enemy attack lands first (speed-ordered).
+    const handled = new Set();
+    const clashPairs = [];
+    for (const a of actions) {
+      if (handled.has(actionKey(a))) continue;
+      if (!a.isPlayer) continue;
+      const enemyAct = actions.find(x => !x.isPlayer && x.actor.id === a.targetId && x.targetId === a.actor.id && !handled.has(actionKey(x)));
+      if (!enemyAct) continue;
+      // Strict gating: clash only if sinner speed >= enemy speed
+      if (a.speed >= enemyAct.speed) {
+        clashPairs.push({ player: a, enemy: enemyAct });
+        handled.add(actionKey(a));
+        handled.add(actionKey(enemyAct));
+      }
+    }
+    // remaining actions resolved in speed order (descending)
+    const remainingActions = actions.filter(a => !handled.has(actionKey(a))).sort((x,y) => y.speed - x.speed);
+    state.combat.pendingClashes = clashPairs;
+    state.combat.pendingActions = remainingActions;
+    document.getElementById('combat-phase').textContent = 'Resolving...';
+    resolveNextClash();
+  }
+  function actionKey(a) { return (a.isPlayer ? 'P:' : 'E:') + a.actor.id + ':' + a.cardId + ':' + a.speed; }
+
+  function resolveNextClash() {
+    if (!state.combat.pendingClashes || state.combat.pendingClashes.length === 0) {
+      resolveRemainingActions();
+      return;
+    }
+    const pair = state.combat.pendingClashes.shift();
+    doClash(pair);
+  }
+
+  // =============================================================================
+  // CLASH ANIMATION
+  // =============================================================================
+  function doClash(pair) {
+    const overlay = document.getElementById('clash-overlay');
+    overlay.classList.add('active');
+    const left = document.getElementById('clash-left');
+    const right = document.getElementById('clash-right');
+    const leftFighter = document.getElementById('clash-fighter-left');
+    const rightFighter = document.getElementById('clash-fighter-right');
+    const playerRoll = rollClashCoins(pair.player.actor, pair.player.card);
+    const enemyRoll = rollClashCoins(pair.enemy.actor, pair.enemy.card);
+    leftFighter.className = 'clash-fighter';
+    rightFighter.className = 'clash-fighter';
+    const leftHead = leftFighter.querySelector('.clash-fighter-head');
+    const rightHead = rightFighter.querySelector('.clash-fighter-head');
+    leftHead.textContent = pair.player.actor.glyph; leftHead.style.color = pair.player.actor.color;
+    leftFighter.style.color = pair.player.actor.color;
+    rightHead.textContent = pair.enemy.actor.glyph; rightHead.style.color = '#b1241f';
+    rightFighter.style.color = '#b1241f';
+    left.querySelector('.clash-name').textContent = pair.player.actor.name;
+    left.querySelector('.clash-name').style.color = pair.player.actor.color;
+    left.querySelector('.clash-skill').textContent = pair.player.card.name + ' · ' + pair.player.card.sin.toUpperCase() + ' · SPD ' + pair.player.speed;
+    left.querySelector('.clash-roll').textContent = '?';
+    left.querySelector('.clash-roll').classList.remove('revealed');
+    right.querySelector('.clash-name').textContent = pair.enemy.actor.name;
+    right.querySelector('.clash-name').style.color = '#e63a32';
+    right.querySelector('.clash-skill').textContent = pair.enemy.card.name + ' · ' + pair.enemy.card.sin.toUpperCase() + ' · SPD ' + pair.enemy.speed;
+    right.querySelector('.clash-roll').textContent = '?';
+    right.querySelector('.clash-roll').classList.remove('revealed');
+    document.getElementById('coin-rail-left').innerHTML = '';
+    document.getElementById('coin-rail-right').innerHTML = '';
+    document.getElementById('clash-totals-left').innerHTML = '';
+    document.getElementById('clash-totals-right').innerHTML = '';
+    document.getElementById('clash-result').textContent = '';
+    document.getElementById('clash-continue').style.display = 'none';
+
+    setTimeout(() => {
+      leftFighter.classList.add('charge-in-left');
+      rightFighter.classList.add('charge-in-right');
+    }, 50);
+    setTimeout(() => {
+      spawnSpinningCoins('coin-rail-left', playerRoll.coins.length, 'fly-from-left');
+      spawnSpinningCoins('coin-rail-right', enemyRoll.coins.length, 'fly-from-right');
+    }, 700);
+    let delay = 1300;
+    playerRoll.coins.forEach((isHeads, i) => setTimeout(() => settleCoin('coin-rail-left', i, isHeads), delay + i * 180));
+    enemyRoll.coins.forEach((isHeads, i) => setTimeout(() => settleCoin('coin-rail-right', i, isHeads), delay + i * 180 + 90));
+    const totalSettleTime = delay + Math.max(playerRoll.coins.length, enemyRoll.coins.length) * 180 + 600;
+    setTimeout(() => {
+      left.querySelector('.clash-roll').textContent = playerRoll.total;
+      left.querySelector('.clash-roll').classList.add('revealed');
+      right.querySelector('.clash-roll').textContent = enemyRoll.total;
+      right.querySelector('.clash-roll').classList.add('revealed');
+      const pHeads = playerRoll.coins.filter(c=>c).length;
+      const eHeads = enemyRoll.coins.filter(c=>c).length;
+      document.getElementById('clash-totals-left').innerHTML = `<span>${pair.player.card.base}</span><span>+</span><span class="formula">${pHeads}×${pair.player.card.perCoin}</span>`;
+      document.getElementById('clash-totals-right').innerHTML = `<span>${pair.enemy.card.base}</span><span>+</span><span class="formula">${eHeads}×${pair.enemy.card.perCoin}</span>`;
+    }, totalSettleTime);
+    setTimeout(() => {
+      document.getElementById('clash-spark').classList.add('active');
+      setTimeout(() => document.getElementById('clash-spark').classList.remove('active'), 700);
+      let winner, loser, result;
+      if (playerRoll.total > enemyRoll.total) { winner = pair.player; loser = pair.enemy; result = pair.player.actor.name.toUpperCase() + ' PREVAILS'; leftFighter.classList.add('victor'); rightFighter.classList.add('loser'); }
+      else if (enemyRoll.total > playerRoll.total) { winner = pair.enemy; loser = pair.player; result = pair.enemy.actor.name.toUpperCase() + ' PREVAILS'; rightFighter.classList.add('victor'); leftFighter.classList.add('loser'); }
+      else { result = 'CLASH TIED · BOTH STRIKE'; }
+      document.getElementById('clash-result').textContent = result;
+      state.combat.pendingClashResult = { pair, playerRoll, enemyRoll, winner, loser, isTie: !winner };
+      document.getElementById('clash-continue').style.display = 'block';
+    }, totalSettleTime + 500);
+  }
+
+  function spawnSpinningCoins(railId, count, flyClass) {
+    const rail = document.getElementById(railId);
+    rail.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const coin = document.createElement('div');
+      coin.className = 'coin spinning ' + flyClass;
+      coin.style.animationDelay = (i * 80) + 'ms';
+      coin.innerHTML = `<div class="coin-inner"><div class="coin-face coin-heads">✦</div><div class="coin-face coin-tails">✗</div></div>`;
+      rail.appendChild(coin);
+    }
+  }
+  function settleCoin(railId, idx, isHeads) {
+    const rail = document.getElementById(railId);
+    const coin = rail.children[idx];
+    if (!coin) return;
+    coin.classList.remove('spinning');
+    coin.classList.add(isHeads ? 'show-heads' : 'show-tails');
+  }
+
+  function continueClash() {
+    const r = state.combat.pendingClashResult;
+    if (!r) return;
+    const { pair, playerRoll, enemyRoll, winner, loser, isTie } = r;
+    if (isTie) {
+      applyCardDamage(pair.player.actor, pair.player.card, pair.enemy.actor, 0.5, playerRoll.total);
+      applyCardDamage(pair.enemy.actor, pair.enemy.card, pair.player.actor, 0.5, enemyRoll.total);
+      discardCard(pair.player.actor, pair.player.sourceCardIdx);
+      discardCard(pair.enemy.actor, pair.enemy.sourceCardIdx);
+      logCombat(`${pair.player.actor.name} and ${pair.enemy.actor.name} clash — both strike.`, 'system');
+    } else {
+      const winRoll = winner === pair.player ? playerRoll.total : enemyRoll.total;
+      applyCardDamage(winner.actor, winner.card, loser.actor, 1, winRoll);
+      discardCard(pair.player.actor, pair.player.sourceCardIdx);
+      discardCard(pair.enemy.actor, pair.enemy.sourceCardIdx);
+      logCombat(`${winner.actor.name} wins the clash.`, 'crit');
+    }
+    document.getElementById('clash-overlay').classList.remove('active');
+    state.combat.pendingClashResult = null;
+    renderCombat();
+    setTimeout(() => { if (!checkBattleEnd(true)) resolveNextClash(); }, 600);
+  }
+
+  function rollClashCoins(actor, card) {
+    const hpPct = actor.hp / actor.maxHp;
+    const headsChance = (actor.statuses && actor.statuses.staggered) ? 0.2 : Math.min(0.95, 0.45 + hpPct * 0.4);
+    const coins = [];
+    let heads = 0;
+    for (let i = 0; i < card.coins; i++) {
+      const flip = Math.random() < headsChance;
+      coins.push(flip);
+      if (flip) heads++;
+    }
+    let total = card.base + heads * card.perCoin;
+    // patient_blade passive
+    if (actor.isPlayer && state.passives.find(p => p.id === 'patient_blade') && actor.hp >= actor.maxHp) total += 1;
+    return { coins, heads, total };
+  }
+
+  function discardCard(combatant, cardIdx) {
+    // The card at cardIdx in the hand goes to discard. But indices may shift if we remove during execution; we use the card ID instead.
+    // Find the hand index by re-checking - safer: remove first matching
+    const cardId = combatant.hand[cardIdx];
+    if (cardId === undefined) return;
+    combatant.hand.splice(cardIdx, 1);
+    combatant.discard.push(cardId);
+  }
+
+  function resolveRemainingActions() {
+    if (!state.combat.pendingActions || state.combat.pendingActions.length === 0) {
+      endTurn();
+      return;
+    }
+    const action = state.combat.pendingActions.shift();
+    // re-validate
+    const target = action.isPlayer ? state.combat.enemies.find(e => e.id === action.targetId) : state.party.find(p => p.id === action.targetId);
+    if (!target || target.hp <= 0 || action.actor.hp <= 0) {
+      setTimeout(resolveRemainingActions, 50);
+      return;
+    }
+    const attackerEl = document.querySelector(`.fighter[data-combatant-id="${action.actor.id}"]`);
+    if (attackerEl) attackerEl.classList.add(action.isPlayer ? 'charging-right' : 'charging-left');
+    setTimeout(() => {
+      const roll = rollClashCoins(action.actor, action.card);
+      applyCardDamage(action.actor, action.card, target, 1, roll.total);
+      discardCard(action.actor, action.sourceCardIdx);
+      const targetEl = document.querySelector(`.fighter[data-combatant-id="${target.id}"]`);
+      if (targetEl) targetEl.classList.add(action.isPlayer ? 'recoil-right' : 'recoil-left');
+      renderCombat();
+    }, 400);
+    setTimeout(() => { if (!checkBattleEnd(true)) resolveRemainingActions(); }, 900);
+  }
+
+  // =============================================================================
+  // DAMAGE / STATUS
+  // =============================================================================
+  function applyCardDamage(attacker, card, target, mult, baseDmg) {
+    let damage = baseDmg * mult;
+    let multipliers = [];
+    if (target.weakness === card.sin) { damage *= 1.5; multipliers.push('WEAK'); }
+    if (target.statuses && target.statuses.staggered) {
+      damage *= 1.5;
+      state.passives.forEach(p => { if (p.effect.staggerBonus) damage *= (1 + p.effect.staggerBonus); });
+      multipliers.push('STAGGERED');
+    }
+    if (target.statuses && target.statuses.fragile > 0) {
+      let m = 1.3;
+      state.passives.forEach(p => { if (p.effect.fragileMult) m += p.effect.fragileMult; });
+      damage *= m;
+      multipliers.push('FRAGILE');
+    }
+    // attacker passives by affinity
+    if (attacker.isPlayer) {
+      state.passives.forEach(p => { if (p.effect.onDamageMult && p.effect.onDamageMult.aff === card.aff) damage *= p.effect.onDamageMult.mult; });
+    }
+    // sinking crit
+    if (target.statuses && target.statuses.sinking > 0) {
+      let critChance = 0;
+      state.passives.forEach(p => { if (p.effect.sinkingCrit && attacker.isPlayer) critChance += target.statuses.sinking * p.effect.sinkingCrit; });
+      if (Math.random() < critChance) { damage *= 1.5; multipliers.push('CRIT'); }
+    }
+    damage = Math.round(damage);
+    target.hp = Math.max(0, target.hp - damage);
+    target.stagger = Math.min(target.staggerThreshold, target.stagger + Math.round(damage * 0.5));
+
+    // apply card keywords
+    target.statuses = target.statuses || {};
+    let kwMult = 1;
+    if (attacker.isPlayer) state.passives.forEach(p => { if (p.effect.keywordMult) kwMult = p.effect.keywordMult; });
+    (card.keywords || []).forEach(kw => {
+      let stack = kw.stack * kwMult;
+      if (kw.type === 'bleed' && attacker.isPlayer && state.passives.find(p => p.id === 'open_veins')) stack += 1;
+      target.statuses[kw.type] = (target.statuses[kw.type] || 0) + stack;
+      // Rupture detonation
+      if (kw.type === 'rupture') {
+        let threshold = 5;
+        state.passives.forEach(p => { if (p.effect.ruptureThreshold) threshold += p.effect.ruptureThreshold; });
+        if (target.statuses.rupture >= threshold) {
+          const burst = target.statuses.rupture * 4;
+          target.hp = Math.max(0, target.hp - burst);
+          logCombat(`${target.name} ruptures for ${burst}!`, 'crit');
+          target.statuses.rupture = 0;
+          showDamagePopup(target, burst);
+        }
+      }
+      // Tremor stagger threshold trigger
+      if (kw.type === 'tremor') {
+        let threshold = 4;
+        state.passives.forEach(p => { if (p.effect.tremorThreshold) threshold += p.effect.tremorThreshold; });
+        if (target.statuses.tremor >= threshold && !target.statuses.staggered) {
+          target.stagger = target.staggerThreshold;
+          target.statuses.tremor = 0;
+        }
+      }
+    });
+
+    // bleed-on-skill: when target itself uses a skill, damage ticks. We trigger that in resolveRemainingActions or beginTurn.
+
+    if (target.stagger >= target.staggerThreshold && !target.statuses.staggered) {
+      target.statuses.staggered = 2;
+      logCombat(`${target.name} is staggered!`, 'crit');
+    }
+    showDamagePopup(target, damage);
+    const multStr = multipliers.length ? ' [' + multipliers.join(' ') + ']' : '';
+    logCombat(`${attacker.name} → ${target.name}: ${damage} (${card.name})${multStr}`, 'dmg');
+
+    // iron resolve passive
+    if (target.hp <= 0 && target.isPlayer && state.passives.find(p => p.id === 'iron_resolve') && !state.combat.iresolveUsed[target.id]) {
+      target.hp = 1;
+      state.combat.iresolveUsed[target.id] = true;
+      logCombat(`${target.name} clings to life!`, 'crit');
+    }
+    if (target.hp <= 0) logCombat(`${target.name} falls.`, 'system');
+    // mirror_thirst passive
+    if (target.hp <= 0 && attacker.isPlayer && state.passives.find(p => p.id === 'mirror_thirst')) {
+      attacker.hp = Math.min(attacker.maxHp, attacker.hp + 10);
+    }
+  }
+
+  function showDamagePopup(target, dmg) {
+    const el = document.querySelector(`.fighter[data-combatant-id="${target.id}"]`);
+    if (!el) return;
+    const popup = document.createElement('div');
+    popup.className = 'damage-popup';
+    popup.style.color = 'var(--blood-bright)';
+    popup.textContent = '-' + dmg;
+    const rect = el.getBoundingClientRect();
+    popup.style.left = (rect.left + rect.width/2 - 16) + 'px';
+    popup.style.top = (rect.top + 10) + 'px';
+    document.body.appendChild(popup);
+    setTimeout(() => popup.remove(), 1000);
+  }
+
+  function endTurn() {
+    // tick statuses
+    [...state.party, ...state.combat.enemies].forEach(c => {
+      if (c.hp <= 0) return;
+      c.statuses = c.statuses || {};
+      if (c.statuses.burn > 0) {
+        let burnDmg = c.statuses.burn * 2;
+        state.passives.forEach(p => { if (p.effect.burnMult && (state.party.includes(c) ? false : true)) {} }); // passive applies to attackers, not defenders
+        // burn passive applies when player INFLICTS burn. We use this on damage tick:
+        const burnPassive = state.passives.find(p => p.id === 'ember_fed');
+        if (burnPassive && !c.isPlayer) burnDmg *= burnPassive.effect.burnMult;
+        c.hp = Math.max(0, c.hp - burnDmg);
+        logCombat(`${c.name} burns for ${burnDmg}.`, 'dmg');
+        c.statuses.burn = Math.max(0, c.statuses.burn - 1);
+      }
+      if (c.statuses.staggered) {
+        c.statuses.staggered--;
+        if (c.statuses.staggered <= 0) { delete c.statuses.staggered; c.stagger = 0; logCombat(`${c.name} recovers.`, 'system'); }
+      }
+      if (c.statuses.fragile > 0) c.statuses.fragile--;
+      if (c.statuses.sinking > 0) c.statuses.sinking = Math.max(0, c.statuses.sinking - 1);
+    });
+    if (checkBattleEnd()) return;
+    setTimeout(beginTurn, 300);
+  }
+
+  function checkBattleEnd(silent) {
+    const livingParty = state.party.filter(p => p.hp > 0);
+    const livingEnemies = state.combat.enemies.filter(e => e.hp > 0);
+    if (livingParty.length === 0) {
+      setTimeout(() => endRun(false), 800);
+      return true;
+    }
+    if (livingEnemies.length === 0) {
+      setTimeout(() => endCombat(true), 800);
+      return true;
+    }
+    return false;
+  }
+
+  function endCombat(victorious) {
+    if (!victorious) { endRun(false); return; }
+    const isBoss = state.combat.isBoss;
+    const cogReward = isBoss ? 80 + state.currentFloor * 20 : 25 + Math.floor(Math.random() * 15);
+    state.cogs += cogReward;
+    toast(`+${cogReward} COGS`);
+    // small heal after combat
+    state.party.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + 8); });
+    state.combat = null;
+    if (isBoss) {
+      state.currentFloor++;
+      if (state.currentFloor >= FLOORS.length) {
+        endRun(true);
+        return;
+      }
+      generateMap();
+    }
+    showScreen('map-screen');
+    renderMap();
+    updateMapSidebar();
+  }
+
+  function afterEncounter() {
+    showScreen('map-screen');
+    renderMap();
+    updateMapSidebar();
+  }
+
+  function damageRandomLiving(amt){const a=state.party.filter(p=>p.hp>0);if(!a.length)return;const t=a[Math.floor(Math.random()*a.length)];t.hp=Math.max(1,t.hp-amt);}
+  function healAllParty(amt){state.party.forEach(p=>{if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+amt);});}
+  function gainCogs(amt){state.cogs=Math.max(0,state.cogs+amt);}
+  function randomLiving(){const a=state.party.filter(p=>p.hp>0);return a[Math.floor(Math.random()*a.length)];}
+  function toast(text){const t=document.createElement('div');t.className='toast';t.textContent=text;document.body.appendChild(t);setTimeout(()=>t.remove(),2500);}
+  function logCombat(text,cls){const log=document.getElementById('combat-log');const e=document.createElement('div');e.className='log-entry'+(cls?' '+cls:'');e.textContent='› '+text;log.appendChild(e);log.scrollTop=log.scrollHeight;while(log.children.length>40)log.removeChild(log.firstChild);}
+
+
+</script>
+</body>
+</html>
